@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Itinera</title>
+  <meta name="description" content="Itinera – AI-támogatott utazástervező webalkalmazás interaktív prototípusa.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- =========================================================
+     Ikonkészlet (inline SVG sprite) – használat: <svg><use href="#i-nev"/></svg>
+     ========================================================= -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5z"/></symbol>
+    <symbol id="i-suitcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A2 2 0 0 1 10.5 3.5h3a2 2 0 0 1 2 2V7M3 12.5h18M9 12.5v2M15 12.5v2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.5 12.9 9l5.6 2-5.6 2L11 18.5 9.1 13l-5.6-2 5.6-2z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7.5V6a2 2 0 0 0-2-2H5.5a2.5 2.5 0 0 0 0 5H19a2 2 0 0 1 2 2v2.5"/><path d="M3 6.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.5"/><path d="M21 13.5h-4a1.5 1.5 0 0 0 0 3h4z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.3a5 5 0 0 0 0-7.1z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 20v-6M4 10V4M12 20v-8M12 8V4M20 20v-4M20 12V4M2 14h4M10 8h4M18 16h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h8.5"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6M18.5 6l-.9 13.1a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6M10 10.5v6M14 10.5v6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3.5 10h17"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.5-7.5 11.5-7.5 11.5S4.5 15.5 4.5 10a7.5 7.5 0 0 1 15 0z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 5v15M3 16.5h18M21 20v-7a3 3 0 0 0-3-3h-7.5v6.5"/><circle cx="7" cy="12" r="2"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10.5h14M12 3v7.5M8.5 21l1.5-4M15.5 21 14 17"/><path d="M8.5 14h.01M15.5 14h.01"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="14" rx="3"/><path d="M4 11h16M7 17.5V20M17 17.5V20"/><path d="M8 14.5h.01M16 14.5h.01"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11.5 6.8 7a2 2 0 0 1 1.9-1.3h6.6A2 2 0 0 1 17.2 7l1.8 4.5"/><rect x="3" y="11.5" width="18" height="6" rx="2"/><path d="M6 17.5V20M18 17.5V20M7 14.5h.01M17 14.5h.01"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24"><path d="M2 20.5c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="m4.5 17-1.5-5 9-3.5 9 3.5-1.5 5"/><path d="M12 8.5V3.5M8 5.5h8v3.6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10 4.2A9.6 9.6 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M14.1 14.1a3 3 0 1 1-4.2-4.2M3 3l18 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.6 6.6 0 0 0 10 10z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 13.2 7.6 4.1M15.8 6.7 8.2 10.8"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6.5 9V3.5h11V9M6.5 17.5H5a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2h-1.5"/><rect x="6.5" y="14" width="11" height="7" rx="1"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5v-5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+    <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M4 3v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V3M7 3v18M20 15V3a4.5 4.5 0 0 0-4.5 4.5V13a2 2 0 0 0 2 2H20zm0 0v6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4.5h-5L7.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2.5z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M16.5 8.5h1.5a3.5 3.5 0 0 1 0 7h-1.5"/><path d="M3.5 8.5h13v8a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4z"/><path d="M7 2.5v2.5M10 2.5v2.5M13 2.5v2.5"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2.5 9a3 3 0 0 1 0 6v2.5a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V15a3 3 0 0 1 0-6V6.5a2 2 0 0 0-2-2h-15a2 2 0 0 0-2 2z"/><path d="M14 4.5v2M14 17.5v2M14 10.5v3"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 7.5h13l-1 12.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
+    <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 21h18M5 17.5V10M9.5 17.5V10M14.5 17.5V10M19 17.5V10M12 3l8.5 4.5h-17z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 12A8.5 8.5 0 0 1 18.1 6.1l2.4 2.4M20.5 3.5v5h-5M3.5 20.5v-5h5"/></symbol>
+    <symbol id="i-checklist" viewBox="0 0 24 24"><path d="M10 6.5h10M10 12h10M10 17.5h10M3.5 6.5l1.5 1.5 2.5-2.5M3.5 12l1.5 1.5 2.5-2.5M3.5 17.5 5 19l2.5-2.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><path d="M8.5 18.5H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 0 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15 6 8.5"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17M8 16.5v-4M12.5 16.5v-8M17 16.5v-6"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M15.5 13h-7M15.5 17h-7"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.7 1.7"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.7-1.7"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3.5h6.5V10M20.5 3.5 11 13M18 14v4.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H10"/></symbol>
+
+    <!-- Kézzel rajzolt firkák (díszítőelemek). Színeik a --dd-* változókból jönnek. -->
+    <symbol id="d-plane" viewBox="0 0 64 64"><path d="M8 34c10-2 30-6.5 42-9.2 5-1.1 8.2 1.6 6.2 4-2 2.4-7 3.8-12.2 4.8L14.5 40.2C11 41 7.6 37.6 8 34z" style="fill:var(--dd-paper)"/><path d="M28 30.5 21.6 16c-.6-1.6 1.4-2.7 2.7-1.6L38.4 27M30.4 37.6 26.3 49.5c-.5 1.6 1.5 2.6 2.7 1.5l11.2-14.7M12.4 34.5 7.6 24.6c-.6-1.4 1-2.5 2.3-1.6l8.3 8M40.5 29.6h.2M45.6 28.5h.2"/></symbol>
+    <symbol id="d-balloon" viewBox="0 0 64 80"><path d="M32 5.5C19.5 5.8 11 15.6 11.2 28c.2 12.2 10.8 20.4 15.8 27.6h10.2c5-7.2 15.8-15.6 15.6-27.8C52.6 15.4 44.6 5.2 32 5.5z" style="fill:var(--dd-a)"/><path d="M32 5.8c-5.8 6.4-8.2 15.6-8 24.4.2 8.8 2.6 17.4 4.6 25.4M32 5.8c6 6.2 8.4 15.8 8.1 24.6-.3 8.6-2.9 17-4.8 25.2" style="fill:var(--dd-b)"/><path d="M27.4 56l-1.2 8.2M36.8 56l1.2 8.2"/><path d="M25.6 64.2h12.8l-1.6 9.4h-9.8z" style="fill:var(--dd-b)"/></symbol>
+    <symbol id="d-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="11" style="fill:var(--dd-a)"/><path d="M32 7.5v6.2M32.4 50.6v6M7.6 32.4h6M50.2 31.8h6.2M14.8 15.2l4.2 4.4M45 45.2l4.4 4M49.4 14.6l-4.4 4.6M19.2 45.4l-4.6 4"/></symbol>
+    <symbol id="d-cloud" viewBox="0 0 80 48"><path d="M18 40.5c-7.8.2-12.4-6-10.2-12 1.8-5 7-7.4 11.2-6.2.8-8.2 8.2-14.4 17.2-13.4 7 .8 12 6 13 12.2 3.2-3 9.2-3.6 13 .2 4 3.4 4.6 9.2 1.8 13-1.4 3.4-4.4 6-9.2 6.2z" style="fill:var(--dd-paper)"/></symbol>
+    <symbol id="d-mountains" viewBox="0 0 96 64"><path d="M30.5 56 52.4 17.6l10.2 14.2 6.2-8.2L91 56z" style="fill:var(--dd-c)"/><path d="M4.5 58 28.2 21.4 50.6 58z" style="fill:var(--dd-paper)"/><path d="M21.8 31.4l6.4-10 6.2 9.6-3 2-3.2-2.2-3.2 2.2zM47 23.4l5.4-5.8 4.6 6.6-2.6 1.4-2.4-1.8z" style="fill:var(--dd-paper)"/><path d="M2 58.2h92"/></symbol>
+    <symbol id="d-palm" viewBox="0 0 64 80"><path d="M34.2 75.6c-2.2-15.8-1.4-29.8 1.8-43.4"/><path d="M36 32.2c-6-8.4-16-10.4-24.2-6.2 6.4.2 12 2.6 15.2 7M36 32.2c4-9.2 14.2-12.2 22.4-8-6.4.6-12 3.6-15 8.6M36 32.2c-10.2.2-16.4 6.4-18.4 14.4 4.2-4.6 9.2-7.6 15-8.4M36.2 32.4c9.2 1 14.4 7.2 15.4 15.2-3.4-5-8.2-8-13.6-8.6" style="fill:var(--dd-c)"/><circle cx="33" cy="36" r="2.6" style="fill:var(--dd-b)"/><circle cx="38.6" cy="36.6" r="2.4" style="fill:var(--dd-b)"/><path d="M13.4 76.4c8.6-6.2 34.4-6.4 44.6-.2"/></symbol>
+    <symbol id="d-wave" viewBox="0 0 96 32"><path d="M2 12.4c8-7.8 14.2-8 22.2.2 8 8 14 7.8 22-.2s14.2-8 22.2.2c8 7.8 14 7.6 22-.2M10.4 24.2c7.8-6 13.4-6 20.4.4 7 6.2 13 6 20-.2 7.2-6 13.4-6 20.4.2"/></symbol>
+    <symbol id="d-compass" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24.5" style="fill:var(--dd-paper)"/><path d="M32 7.5l5.2 19.4 19.2 5.1-19.2 5.2L32 56.4l-5.1-19.2L7.6 32l19.3-5.1z" style="fill:var(--dd-a)"/><path d="M32 20.4l2.8 8.8 8.8 2.8-8.8 2.8-2.8 8.8-2.8-8.8-8.8-2.8 8.8-2.8z" style="fill:var(--dd-b)"/><path d="M32 2.6v3M32 58.4v3M2.6 32h3M58.4 32h3"/></symbol>
+    <symbol id="d-camera" viewBox="0 0 64 52"><path d="M8.2 16.2h12l4.2-6.4h16l4 6.4h11.6c2.2 0 4.2 2 4.2 4.2v22c0 2.2-2 4.2-4.2 4.2H8.2c-2.2 0-4.2-2-4.2-4.2v-22c0-2.2 2-4.2 4.2-4.2z" style="fill:var(--dd-d)"/><circle cx="32" cy="31" r="10.2" style="fill:var(--dd-paper)"/><circle cx="32" cy="31" r="4.6"/><path d="M47.6 22.4h4.4"/></symbol>
+    <symbol id="d-suitcase" viewBox="0 0 64 60"><path d="M8.4 20.2h47.4c2.2 0 4.2 2 4.2 4.2v25.8c0 2.2-2 4.2-4.2 4.2H8.4c-2.2 0-4.2-2-4.2-4.2V24.4c0-2.2 2-4.2 4.2-4.2z" style="fill:var(--dd-b)"/><path d="M24.2 20v-6c0-2.2 2-4.2 4.2-4.2h7.4c2.2 0 4.2 2 4.2 4.2v6M18.2 20.4v33.8M46 20.4v33.8"/><circle cx="32.2" cy="35.6" r="6.2" style="fill:var(--dd-a)"/><path d="M50 26.6l4 2.4-1.4 4.2" /></symbol>
+    <symbol id="d-arrow" viewBox="0 0 80 48"><path d="M6 10.2c14.2 1.8 22.4 10 20.2 18.2-1.8 7-12.2 6.2-10-1 2.2-8 16.2-10 26.2-4 8 4.8 14.2 12 28 14.2"/><path d="M61.4 30.4l10.8 7-11.2 4.2"/></symbol>
+    <symbol id="d-squiggle" viewBox="0 0 120 14"><path d="M2 9c10-8 18-8 26 0s16 8 26 0 16-8 26 0 16 8 26 0 10-6 12-4"/></symbol>
+    <symbol id="d-star" viewBox="0 0 32 32"><path d="M16 2.4c1.2 8 4 11 12 13.6-8 2.2-11 5.2-12 13.8-1.2-8.8-4.2-11.8-12-13.8 8-2.6 10.8-5.6 12-13.6z" style="fill:var(--dd-a)"/></symbol>
+    <symbol id="d-heart" viewBox="0 0 48 44"><path d="M24 40.2C10.2 30.4 3.8 22.4 6 14c1.8-7.2 11-9.2 16-3.2l2 2.8 2-2.8c5.2-6.2 14.4-4 16.2 3.2 2 8-4.2 16.2-18.2 26.2z" style="fill:var(--dd-d)"/></symbol>
+    <symbol id="d-route" viewBox="0 0 120 60"><path d="M8 50.4c18-1.8 22.2-20.2 38.2-22s18.2 18.2 34 12c14.2-5.6 17.6-25.4 31-29.6" style="stroke-dasharray:4 7"/><circle cx="8" cy="50.4" r="3.4" style="fill:var(--dd-b)"/><path d="M107 5.4l8.4 8.2M115.6 5.6l-8.6 8"/></symbol>
+    <symbol id="d-tree" viewBox="0 0 32 40"><path d="M16 3.6l10.2 16h-5l7 10.2H3.8l7-10.2h-5z" style="fill:var(--dd-c)"/><path d="M16 30v8"/></symbol>
+    <symbol id="d-pin" viewBox="0 0 32 44"><path d="M16 42.2S3.8 26.4 3.8 16.2a12.2 12.2 0 0 1 24.4 0c0 10.2-12.2 26-12.2 26z" style="fill:var(--dd-b)"/><circle cx="16" cy="16" r="4.2" style="fill:var(--dd-paper)"/></symbol>
+    <symbol id="d-ticket" viewBox="0 0 64 40"><path d="M4 8.2h56v8a4 4 0 0 0 0 8v8H4v-8a4 4 0 0 0 0-8z" style="fill:var(--dd-a)"/><path d="M44 9v22.4" style="stroke-dasharray:3 4"/><path d="M12 16.4h20M12 23.6h14"/></symbol>
+    <symbol id="d-coins" viewBox="0 0 64 56"><path d="M11.8 34v8.4c0 3.4 8.2 6.2 18.2 6.2s18.2-2.8 18.2-6.2V34" style="fill:var(--dd-a)"/><path d="M11.8 25.6v8.4c0 3.4 8.2 6.2 18.2 6.2s18.2-2.8 18.2-6.2v-8.4" style="fill:var(--dd-a)"/><ellipse cx="30" cy="25.6" rx="18.2" ry="6.2" style="fill:var(--dd-a)"/><circle cx="50.4" cy="16.4" r="10" style="fill:var(--dd-b)"/><path d="M50.4 11.4v10M47.6 13.8h4.4a2 2 0 0 1 0 4h-4"/></symbol>
+    <symbol id="d-moon" viewBox="0 0 48 48"><path d="M30 6.2a18 18 0 1 0 12.2 30A15 15 0 0 1 30 6.2z" style="fill:var(--dd-a)"/><path d="M38.4 9.4v4M36.4 11.4h4M43 21.2h.2"/></symbol>
+    <symbol id="d-map" viewBox="0 0 72 56"><path d="M4 10.4 24 4.2l22.2 6.2 21.8-6.2v42l-21.8 6.2L24 46.2 4 52.4z" style="fill:var(--dd-paper)"/><path d="M24 4.4v41.8M46.2 10.6v41.6"/><path d="M10 38.4c6.2-10.2 14-4 20.2-12.2s12-6 18-2 10 4 14-6" style="stroke-dasharray:3 5"/><path d="M59.4 15.6l5 5M64.4 15.6l-5 5"/></symbol>
+    <symbol id="d-postmark" viewBox="0 0 120 40"><path d="M2 8.4c10-6 20-6.2 30 0s20 6.2 30 0 20-6.2 30 0 20 6 26 2M2 20.4c10-6 20-6.2 30 0s20 6.2 30 0 20-6.2 30 0 20 6 26 2M2 32.4c10-6 20-6.2 30 0s20 6.2 30 0 20-6.2 30 0 20 6 26 2"/></symbol>
+  </defs>
+</svg>
+
+<!-- =========================================================
+     BEJELENTKEZÉS ÉS REGISZTRÁCIÓ
+     ========================================================= -->
+<div id="auth-screen" class="auth" hidden>
+  <aside class="auth__visual">
+    <div class="auth__visual-inner">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" class="brand__mark-bg"/><path d="M9.5 22.5c0-4.2 13-2.8 13-8.2 0-3.6-4.6-4.6-6.5-4.8" class="brand__mark-route"/><circle cx="9.5" cy="22.5" r="2.4" class="brand__mark-dot"/><path d="M19 6.5a3 3 0 0 1 3 3c0 2.2-3 4.8-3 4.8s-3-2.6-3-4.8a3 3 0 0 1 3-3z" class="brand__mark-pin"/></svg>
+        <span class="brand__name">Itinera</span>
+      </div>
+
+      <div class="auth__collage">
+        <figure class="polaroid auth__polaroid auth__polaroid--main">
+          <span class="tape tape--left" aria-hidden="true"></span>
+          <span class="tape tape--right tape--sky" aria-hidden="true"></span>
+          <div class="media polaroid__photo" data-label="Cinque Terre"><img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?w=900&q=75&auto=format&fit=crop" alt="Színes házak a sziklaparton, Manarola, Cinque Terre"></div>
+          <figcaption class="polaroid__caption">Manarola, napfelkeltekor</figcaption>
+        </figure>
+        <figure class="polaroid auth__polaroid auth__polaroid--small">
+          <span class="tape tape--center tape--rose" aria-hidden="true"></span>
+          <div class="media polaroid__photo" data-label="Szantorini"><img src="https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&q=75&auto=format&fit=crop" alt="Oia fehér házai naplementekor, Szantorini"></div>
+          <figcaption class="polaroid__caption">Oia – jövő nyáron?</figcaption>
+        </figure>
+        <span class="postmark auth__postmark" aria-hidden="true"><span class="postmark__ring"><span class="postmark__top">Itinera</span><strong class="postmark__main">2026</strong><span class="postmark__bottom">Budapest</span></span></span>
+        <svg class="doodle auth__route" aria-hidden="true"><use href="#d-route"/></svg>
+        <svg class="doodle auth__plane" aria-hidden="true"><use href="#d-plane"/></svg>
+        <svg class="doodle auth__balloon" aria-hidden="true"><use href="#d-balloon"/></svg>
+        <svg class="doodle auth__sun" aria-hidden="true"><use href="#d-sun"/></svg>
+        <svg class="doodle auth__compass" aria-hidden="true"><use href="#d-compass"/></svg>
+        <svg class="doodle auth__star" aria-hidden="true"><use href="#d-star"/></svg>
+      </div>
+
+      <div class="auth__quote">
+        <p class="auth__slogan">Your journey, <em>thoughtfully</em> planned.</p>
+        <p class="auth__quote-sub">Úti célok, napi programok, költségek és foglalások egy helyen, és ha elakadsz, az Itinera javasol egy útitervet.</p>
+      </div>
+      <p class="auth__caption"><svg class="icon"><use href="#i-pin"/></svg> Manarola, Cinque Terre · 44,107° É, 9,729° K</p>
+    </div>
+  </aside>
+
+  <main class="auth__panel">
+    <div class="auth__card">
+      <div class="brand auth__mobile-brand">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" class="brand__mark-bg"/><path d="M9.5 22.5c0-4.2 13-2.8 13-8.2 0-3.6-4.6-4.6-6.5-4.8" class="brand__mark-route"/><circle cx="9.5" cy="22.5" r="2.4" class="brand__mark-dot"/><path d="M19 6.5a3 3 0 0 1 3 3c0 2.2-3 4.8-3 4.8s-3-2.6-3-4.8a3 3 0 0 1 3-3z" class="brand__mark-pin"/></svg>
+        <span class="brand__name">Itinera</span>
+      </div>
+
+      <!-- Bejelentkezés -->
+      <form id="login-form" class="auth-form" novalidate>
+        <header class="auth-form__head">
+          <svg class="doodle auth-form__doodle" aria-hidden="true"><use href="#d-plane"/></svg>
+          <h1 class="auth-form__title">Üdv újra!</h1>
+          <p class="auth-form__lead">Jelentkezz be, és folytasd ott, ahol a tervezést abbahagytad.</p>
+        </header>
+
+        <div class="notice notice--info auth-demo">
+          <svg class="icon"><use href="#i-info"/></svg>
+          <div>
+            <strong>Demófiók a kipróbáláshoz</strong>
+            <span>demo@itinera.hu · jelszó: <code>utazas2027</code></span>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" data-action="fill-demo">Kitöltés</button>
+        </div>
+
+        <p class="form-alert" id="login-alert" role="alert" hidden></p>
+
+        <div class="field">
+          <label for="login-email">E-mail-cím</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="nev@pelda.hu">
+          <p class="field-error" data-error-for="email"></p>
+        </div>
+        <div class="field">
+          <div class="field__label-row">
+            <label for="login-password">Jelszó</label>
+            <button type="button" class="link-btn" data-action="open-forgot">Elfelejtetted a jelszavad?</button>
+          </div>
+          <div class="input-group">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Legalább 8 karakter">
+            <button type="button" class="input-group__btn" data-action="toggle-password" data-target="login-password" aria-label="Jelszó megjelenítése" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
+          </div>
+          <p class="field-error" data-error-for="password"></p>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="login-remember" name="remember" checked>
+          <span class="check__box" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span>Emlékezz rám ezen az eszközön</span>
+        </label>
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="login-submit">Bejelentkezés</button>
+        <div class="divider"><span>vagy</span></div>
+        <button type="button" class="btn btn--ghost btn--lg btn--block" data-action="demo-login"><svg class="icon"><use href="#i-compass"/></svg>Belépés a demófiókkal</button>
+        <p class="auth-form__switch">Még nincs fiókod? <button type="button" class="link-btn" data-action="show-register">Regisztrálj</button></p>
+      </form>
+
+      <!-- Regisztráció -->
+      <form id="register-form" class="auth-form" novalidate hidden>
+        <header class="auth-form__head">
+          <svg class="doodle auth-form__doodle" aria-hidden="true"><use href="#d-balloon"/></svg>
+          <h1 class="auth-form__title">Kezdjük el a tervezést</h1>
+          <p class="auth-form__lead">Hozz létre egy fiókot pár másodperc alatt. A prototípus mintautazásokkal tölti fel, hogy azonnal kipróbálhasd.</p>
+        </header>
+        <div class="field">
+          <label for="reg-name">Teljes név</label>
+          <input id="reg-name" name="name" type="text" autocomplete="name" placeholder="pl. Kiss Anna">
+          <p class="field-error" data-error-for="name"></p>
+        </div>
+        <div class="field">
+          <label for="reg-email">E-mail-cím</label>
+          <input id="reg-email" name="email" type="email" autocomplete="email" placeholder="nev@pelda.hu">
+          <p class="field-error" data-error-for="email"></p>
+        </div>
+        <div class="field">
+          <label for="reg-password">Jelszó</label>
+          <div class="input-group">
+            <input id="reg-password" name="password" type="password" autocomplete="new-password" placeholder="Legalább 8 karakter, egy szám">
+            <button type="button" class="input-group__btn" data-action="toggle-password" data-target="reg-password" aria-label="Jelszó megjelenítése" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button>
+          </div>
+          <div class="strength" id="reg-strength" data-level="0" aria-live="polite">
+            <span class="strength__bar"></span><span class="strength__bar"></span><span class="strength__bar"></span><span class="strength__bar"></span>
+            <span class="strength__label">Adj meg egy jelszót</span>
+          </div>
+          <p class="field-error" data-error-for="password"></p>
+        </div>
+        <div class="field">
+          <label for="reg-password2">Jelszó megerősítése</label>
+          <input id="reg-password2" name="password2" type="password" autocomplete="new-password" placeholder="Írd be újra a jelszót">
+          <p class="field-error" data-error-for="password2"></p>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" id="reg-terms" name="terms">
+            <span class="check__box" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+            <span>Elfogadom az <button type="button" class="link-btn" data-action="open-terms">adatkezelési feltételeket</button>.</span>
+          </label>
+          <p class="field-error" data-error-for="terms"></p>
+        </div>
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="register-submit">Fiók létrehozása</button>
+        <p class="auth-form__switch">Van már fiókod? <button type="button" class="link-btn" data-action="show-login">Jelentkezz be</button></p>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- =========================================================
+     ALKALMAZÁS (bejelentkezés után)
+     ========================================================= -->
+<div id="app" class="app" hidden>
+
+  <!-- Oldalsáv -->
+  <aside class="sidebar" id="sidebar" aria-label="Oldalsáv">
+    <div class="sidebar__head">
+      <a href="#/dashboard" class="brand brand--sidebar">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" class="brand__mark-bg"/><path d="M9.5 22.5c0-4.2 13-2.8 13-8.2 0-3.6-4.6-4.6-6.5-4.8" class="brand__mark-route"/><circle cx="9.5" cy="22.5" r="2.4" class="brand__mark-dot"/><path d="M19 6.5a3 3 0 0 1 3 3c0 2.2-3 4.8-3 4.8s-3-2.6-3-4.8a3 3 0 0 1 3-3z" class="brand__mark-pin"/></svg>
+        <span>
+          <span class="brand__name">Itinera</span>
+          <span class="brand__slogan">Your journey, thoughtfully planned.</span>
+        </span>
+      </a>
+      <button type="button" class="icon-btn sidebar__close" data-action="close-sidebar" aria-label="Menü bezárása"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Fő navigáció">
+      <a href="#/dashboard" class="nav-link" data-nav="dashboard"><svg class="icon"><use href="#i-compass"/></svg><span>Áttekintés</span></a>
+      <a href="#/trips" class="nav-link" data-nav="trips"><svg class="icon"><use href="#i-suitcase"/></svg><span>Utazásaim</span><span class="nav-link__badge" id="nav-trip-count">0</span></a>
+      <a href="#/generate" class="nav-link" data-nav="generate"><svg class="icon"><use href="#i-sparkle"/></svg><span>Útiterv generálása</span><span class="nav-link__tag">AI</span></a>
+      <a href="#/budget" class="nav-link" data-nav="budget"><svg class="icon"><use href="#i-wallet"/></svg><span>Költségvetés</span></a>
+      <a href="#/map" class="nav-link" data-nav="map"><svg class="icon"><use href="#i-map"/></svg><span>Térkép</span></a>
+      <a href="#/favorites" class="nav-link" data-nav="favorites"><svg class="icon"><use href="#i-heart"/></svg><span>Kedvencek</span></a>
+    </nav>
+
+    <div class="sidebar__upcoming">
+      <p class="sidebar__label">Közelgő utak</p>
+      <ul id="sidebar-upcoming" class="mini-trips"></ul>
+    </div>
+
+    <div class="sidebar__art" aria-hidden="true">
+      <svg class="doodle sidebar__art-sun"><use href="#d-sun"/></svg>
+      <svg class="doodle sidebar__art-cloud"><use href="#d-cloud"/></svg>
+      <svg class="doodle sidebar__art-balloon"><use href="#d-balloon"/></svg>
+      <svg class="doodle sidebar__art-mountains"><use href="#d-mountains"/></svg>
+      <p class="sidebar__art-note">jó utat!</p>
+    </div>
+
+    <div class="sidebar__foot">
+      <a href="#/profile" class="nav-link" data-nav="profile"><svg class="icon"><use href="#i-sliders"/></svg><span>Profil és beállítások</span></a>
+      <button type="button" class="nav-link nav-link--button" data-action="logout"><svg class="icon"><use href="#i-logout"/></svg><span>Kijelentkezés</span></button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-action="close-sidebar"></div>
+
+  <!-- Fő terület -->
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn topbar__menu" data-action="open-sidebar" aria-label="Menü megnyitása"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <nav class="breadcrumb" id="breadcrumb" aria-label="Útvonal"></nav>
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--primary btn--sm topbar__new" data-action="new-trip"><svg class="icon"><use href="#i-plus"/></svg><span>Új utazás</span></button>
+        <button type="button" class="icon-btn has-tip" data-action="toggle-theme" id="theme-toggle" aria-label="Sötét mód bekapcsolása" data-tip="Megjelenés váltása"><svg class="icon"><use href="#i-moon"/></svg></button>
+        <div class="menu-wrap">
+          <button type="button" class="profile-chip" data-action="toggle-menu" data-menu="profile-menu" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar avatar--sm" id="topbar-avatar">RD</span>
+            <span class="profile-chip__name" id="topbar-name">Rácz Dorina</span>
+            <svg class="icon icon--sm"><use href="#i-chevron-down"/></svg>
+          </button>
+          <div class="dropdown" id="profile-menu" role="menu" hidden>
+            <div class="dropdown__header">
+              <strong id="menu-name">Rácz Dorina</strong>
+              <span id="menu-email">demo@itinera.hu</span>
+            </div>
+            <a href="#/profile" class="dropdown__item" role="menuitem"><svg class="icon"><use href="#i-user"/></svg>Profil és beállítások</a>
+            <a href="#/favorites" class="dropdown__item" role="menuitem"><svg class="icon"><use href="#i-heart"/></svg>Kedvencek</a>
+            <button type="button" class="dropdown__item" role="menuitem" data-action="logout"><svg class="icon"><use href="#i-logout"/></svg>Kijelentkezés</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content" tabindex="-1">
+
+      <!-- ===== Áttekintés ===== -->
+      <section class="view" data-view="dashboard" hidden>
+        <div class="dash-hero">
+          <div class="dash-hero__text">
+            <div class="dash-hero__doodles" aria-hidden="true">
+              <svg class="doodle dash-hero__route"><use href="#d-route"/></svg>
+              <svg class="doodle dash-hero__plane"><use href="#d-plane"/></svg>
+              <svg class="doodle dash-hero__sun"><use href="#d-sun"/></svg>
+              <svg class="doodle dash-hero__cloud"><use href="#d-cloud"/></svg>
+            </div>
+            <p class="eyebrow" id="dash-date"></p>
+            <h1 class="display" id="dash-greeting">Szia!</h1>
+            <p class="lead" id="dash-lead"></p>
+            <div class="button-row">
+              <button type="button" class="btn btn--primary" data-action="new-trip"><svg class="icon"><use href="#i-plus"/></svg>Új utazás</button>
+              <button type="button" class="btn btn--ai" data-action="go" data-to="generate"><svg class="icon"><use href="#i-sparkle"/></svg>Útiterv generálása AI-val</button>
+            </div>
+          </div>
+          <div id="dash-next-trip" class="dash-hero__feature"></div>
+        </div>
+
+        <div class="stat-row" id="dash-stats"></div>
+
+        <div class="dash-grid">
+          <section class="panel dash-grid__upcoming" aria-labelledby="dash-upcoming-title">
+            <header class="panel__head">
+              <h2 class="panel__title" id="dash-upcoming-title">Közelgő utazások</h2>
+              <a href="#/trips" class="link-arrow">Összes utazás <svg class="icon icon--sm"><use href="#i-arrow-right"/></svg></a>
+            </header>
+            <div id="dash-upcoming" class="upcoming-list"></div>
+          </section>
+
+          <section class="panel dash-grid__budget" aria-labelledby="dash-budget-title">
+            <header class="panel__head">
+              <h2 class="panel__title" id="dash-budget-title">Költségvetés röviden</h2>
+              <a href="#/budget" class="link-arrow">Részletek <svg class="icon icon--sm"><use href="#i-arrow-right"/></svg></a>
+            </header>
+            <div id="dash-budget"></div>
+          </section>
+
+          <section class="panel dash-grid__recent" aria-labelledby="dash-recent-title">
+            <header class="panel__head">
+              <h2 class="panel__title" id="dash-recent-title">Legutóbbi utazások</h2>
+            </header>
+            <ul id="dash-recent" class="recent-list"></ul>
+          </section>
+
+          <section class="panel dash-grid__quick" aria-labelledby="dash-quick-title">
+            <header class="panel__head">
+              <h2 class="panel__title" id="dash-quick-title">Gyors elérés</h2>
+            </header>
+            <div class="quick-grid">
+              <a href="#/trips" class="quick-link"><svg class="icon"><use href="#i-suitcase"/></svg><span>Utazásaim</span></a>
+              <a href="#/budget" class="quick-link"><svg class="icon"><use href="#i-wallet"/></svg><span>Kiadások rögzítése</span></a>
+              <a href="#/map" class="quick-link"><svg class="icon"><use href="#i-map"/></svg><span>Térképnézet</span></a>
+              <button type="button" class="quick-link" data-action="open-next-packing"><svg class="icon"><use href="#i-checklist"/></svg><span>Csomaglista</span></button>
+              <a href="#/favorites" class="quick-link"><svg class="icon"><use href="#i-heart"/></svg><span>Kedvenc úti célok</span></a>
+              <a href="#/profile" class="quick-link"><svg class="icon"><use href="#i-sliders"/></svg><span>Beállítások</span></a>
+            </div>
+          </section>
+        </div>
+
+        <section class="dash-inspiration" aria-labelledby="dash-inspo-title">
+          <header class="section-head">
+            <div>
+              <h2 class="section-title" id="dash-inspo-title">Inspiráció a következő utadhoz</h2>
+              <p class="section-sub">Jelöld meg a kedvenceidet, vagy kérj rájuk útitervet egy kattintással.</p>
+            </div>
+            <p class="hand-note section-head__note" aria-hidden="true">ezek még hiányoznak a térképedről <svg class="doodle doodle--arrow"><use href="#d-arrow"/></svg></p>
+            <a href="#/favorites" class="link-arrow">Összes úti cél <svg class="icon icon--sm"><use href="#i-arrow-right"/></svg></a>
+          </header>
+          <div id="dash-inspiration" class="inspo-grid"></div>
+        </section>
+      </section>
+
+      <!-- ===== Utazásaim ===== -->
+      <section class="view" data-view="trips" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">Utazásaim</p>
+            <h1 class="view-title">Minden utazásod egy helyen</h1>
+            <p class="view-sub">Keress, szűrj és rendezz. Egy kártyára kattintva megnyílik az utazás részletes terve.</p>
+          </div>
+          <button type="button" class="btn btn--primary" data-action="new-trip"><svg class="icon"><use href="#i-plus"/></svg>Új utazás</button>
+          <svg class="doodle view-head__doodle view-head__doodle--suitcase" aria-hidden="true"><use href="#d-suitcase"/></svg>
+        </header>
+
+        <div class="toolbar">
+          <label class="search-field" for="trip-search">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <span class="visually-hidden">Keresés</span>
+            <input type="search" id="trip-search" placeholder="Keresés úti cél vagy utazásnév alapján" autocomplete="off">
+          </label>
+          <div class="segmented" id="trip-filter" role="group" aria-label="Szűrés állapot szerint">
+            <button type="button" class="segmented__btn is-active" data-filter="all" aria-pressed="true">Összes <span class="segmented__count" data-count="all">0</span></button>
+            <button type="button" class="segmented__btn" data-filter="upcoming" aria-pressed="false">Közelgő <span class="segmented__count" data-count="upcoming">0</span></button>
+            <button type="button" class="segmented__btn" data-filter="ongoing" aria-pressed="false">Folyamatban <span class="segmented__count" data-count="ongoing">0</span></button>
+            <button type="button" class="segmented__btn" data-filter="completed" aria-pressed="false">Befejezett <span class="segmented__count" data-count="completed">0</span></button>
+          </div>
+          <label class="select-inline" for="trip-sort">
+            <span>Rendezés</span>
+            <select id="trip-sort">
+              <option value="date-asc">Indulás: legkorábbi elöl</option>
+              <option value="date-desc">Indulás: legkésőbbi elöl</option>
+              <option value="name">Név szerint (A–Z)</option>
+              <option value="budget">Költségkeret szerint</option>
+            </select>
+          </label>
+        </div>
+        <p class="result-count" id="trip-count" aria-live="polite"></p>
+        <div class="trip-grid" id="trip-list"></div>
+      </section>
+
+      <!-- ===== Új / szerkesztett utazás ===== -->
+      <section class="view" data-view="trip-form" hidden>
+        <header class="view-head">
+          <div>
+            <button type="button" class="back-link" data-action="back"><svg class="icon icon--sm"><use href="#i-arrow-left"/></svg>Vissza</button>
+            <p class="eyebrow" id="trip-form-eyebrow">Új utazás</p>
+            <h1 class="view-title" id="trip-form-title">Hová utazol legközelebb?</h1>
+            <p class="view-sub" id="trip-form-sub">Add meg az alapadatokat. A napi programokat, a szállást és a kiadásokat mentés után bármikor hozzáadhatod.</p>
+          </div>
+          <svg class="doodle view-head__doodle view-head__doodle--map" aria-hidden="true"><use href="#d-map"/></svg>
+        </header>
+
+        <div class="form-layout">
+          <form id="trip-form" class="card form-card" novalidate>
+            <fieldset class="form-section">
+              <legend class="form-section__title">Alapadatok</legend>
+              <div class="form-grid">
+                <div class="field field--full">
+                  <label for="tf-name">Utazás neve <span class="req" aria-hidden="true">*</span></label>
+                  <input id="tf-name" name="name" type="text" maxlength="70" placeholder="pl. Tavaszi hosszú hétvége Rómában">
+                  <p class="field-error" data-error-for="name"></p>
+                </div>
+                <div class="field">
+                  <label for="tf-destination">Úti cél <span class="req" aria-hidden="true">*</span></label>
+                  <input id="tf-destination" name="destination" type="text" list="destination-suggestions" maxlength="60" placeholder="Város, régió vagy ország" autocomplete="off">
+                  <p class="field-error" data-error-for="destination"></p>
+                </div>
+                <div class="field">
+                  <label for="tf-type">Utazás típusa</label>
+                  <select id="tf-type" name="type"></select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend class="form-section__title">Időpont</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="tf-start">Indulás dátuma <span class="req" aria-hidden="true">*</span></label>
+                  <input id="tf-start" name="startDate" type="date">
+                  <p class="field-error" data-error-for="startDate"></p>
+                </div>
+                <div class="field">
+                  <label for="tf-end">Hazautazás dátuma <span class="req" aria-hidden="true">*</span></label>
+                  <input id="tf-end" name="endDate" type="date">
+                  <p class="field-error" data-error-for="endDate"></p>
+                </div>
+              </div>
+              <p class="hint" id="tf-duration-hint"><svg class="icon icon--sm"><use href="#i-calendar"/></svg><span>Válaszd ki az indulás és a hazaérkezés napját.</span></p>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend class="form-section__title">Utazók és költségkeret</legend>
+              <div class="form-grid form-grid--3">
+                <div class="field">
+                  <label for="tf-travelers">Utazók száma <span class="req" aria-hidden="true">*</span></label>
+                  <div class="stepper">
+                    <button type="button" class="stepper__btn" data-action="step" data-target="tf-travelers" data-step="-1" aria-label="Eggyel kevesebb utazó">−</button>
+                    <input id="tf-travelers" name="travelers" type="number" min="1" max="20" value="2" inputmode="numeric">
+                    <button type="button" class="stepper__btn" data-action="step" data-target="tf-travelers" data-step="1" aria-label="Eggyel több utazó">+</button>
+                  </div>
+                  <p class="field-error" data-error-for="travelers"></p>
+                </div>
+                <div class="field">
+                  <label for="tf-budget">Tervezett költségkeret <span class="req" aria-hidden="true">*</span></label>
+                  <input id="tf-budget" name="budget" type="number" min="0" step="1" inputmode="decimal" placeholder="pl. 1500">
+                  <p class="field-error" data-error-for="budget"></p>
+                </div>
+                <div class="field">
+                  <label for="tf-currency">Pénznem</label>
+                  <select id="tf-currency" name="currency" class="currency-select"></select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend class="form-section__title">Megjegyzés</legend>
+              <div class="field">
+                <label for="tf-description">Rövid leírás vagy személyes megjegyzés</label>
+                <textarea id="tf-description" name="description" rows="3" maxlength="400" placeholder="Mit vársz ettől az úttól? Kivel mész, mire figyeljetek?"></textarea>
+                <p class="field-help"><span id="tf-description-count">0</span> / 400 karakter</p>
+              </div>
+            </fieldset>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn--ghost" data-action="back">Mégse</button>
+              <button type="submit" class="btn btn--primary" id="trip-form-submit">Utazás létrehozása</button>
+            </div>
+          </form>
+
+          <aside class="form-aside">
+            <p class="eyebrow">Előnézet</p>
+            <div id="trip-form-preview"></div>
+            <div class="tip-card">
+              <svg class="icon"><use href="#i-sparkle"/></svg>
+              <div>
+                <strong>Programötletek kellenének?</strong>
+                <p>Az útitervgenerátor a leírásod alapján napi bontású tervet készít, amelyet utána szabadon szerkeszthetsz.</p>
+                <button type="button" class="link-btn" data-action="go" data-to="generate">Útiterv generálása AI-val</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===== Utazás részletei ===== -->
+      <section class="view" data-view="trip-detail" hidden>
+        <div id="td-hero"></div>
+        <div class="tabs-wrap">
+          <div class="tabs" id="td-tabs" role="tablist" aria-label="Az utazás részei">
+            <button type="button" class="tab" role="tab" data-tab="overview"><svg class="icon"><use href="#i-compass"/></svg>Áttekintés</button>
+            <button type="button" class="tab" role="tab" data-tab="itinerary"><svg class="icon"><use href="#i-calendar"/></svg>Napi útiterv</button>
+            <button type="button" class="tab" role="tab" data-tab="logistics"><svg class="icon"><use href="#i-bed"/></svg>Szállás és közlekedés</button>
+            <button type="button" class="tab" role="tab" data-tab="budget"><svg class="icon"><use href="#i-wallet"/></svg>Költségvetés</button>
+            <button type="button" class="tab" role="tab" data-tab="map"><svg class="icon"><use href="#i-map"/></svg>Térkép</button>
+            <button type="button" class="tab" role="tab" data-tab="packing"><svg class="icon"><use href="#i-checklist"/></svg>Csomaglista</button>
+          </div>
+        </div>
+        <div id="td-panel" class="td-panel" role="tabpanel"></div>
+      </section>
+
+      <!-- ===== AI útitervgenerátor ===== -->
+      <section class="view" data-view="generate" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow eyebrow--ai"><svg class="icon icon--sm"><use href="#i-sparkle"/></svg>AI-útitervgenerátor</p>
+            <h1 class="view-title">Mondd el, milyen utazásra vágysz</h1>
+            <p class="view-sub">Az Itinera a leírásodból strukturált, napi bontású útitervet készít. Az eredmény kiindulópont: minden programját szerkesztheted, mielőtt elmented.</p>
+          </div>
+          <svg class="doodle view-head__doodle view-head__doodle--balloon" aria-hidden="true"><use href="#d-balloon"/></svg>
+        </header>
+
+        <div class="gen-layout">
+          <form id="gen-form" class="card gen-form" novalidate>
+            <span class="tape tape--center" aria-hidden="true"></span>
+            <div class="field">
+              <label for="gen-prompt" class="label-strong">Írd le saját szavaiddal</label>
+              <textarea id="gen-prompt" name="prompt" rows="4" maxlength="600">Tervezz nekem egy ötnapos római utazást két főre, közepes költségkerettel. Szeretjük a történelmet, a hangulatos éttermeket és a kevésbé turistás helyeket.</textarea>
+              <div class="prompt-examples" aria-label="Példák">
+                <span class="prompt-examples__label">Példák:</span>
+                <button type="button" class="chip chip--button" data-action="use-example" data-example="Romantikus, négynapos párizsi hétvége kettesben júniusban. Szeretjük a múzeumokat és a jó bisztrókat, a tempó legyen laza.">Romantikus Párizs</button>
+                <button type="button" class="chip chip--button" data-action="use-example" data-example="Hatnapos gasztrotúra Barcelonában négy főre augusztusban. Tapas, piacok, egy kis tengerpart és éjszakai élet is férjen bele.">Gasztro Barcelona</button>
+                <button type="button" class="chip chip--button" data-action="use-example" data-example="Aktív, ötnapos kirándulás a svájci Alpokba három főre. Túrázás, kilátópontok, intenzív tempó, magasabb költségkerettel.">Aktív Alpok</button>
+                <button type="button" class="chip chip--button" data-action="use-example" data-example="Olcsó, négynapos lisszaboni utazás egyedül tavasszal. Rejtett helyek, fotózás és helyi ételek érdekelnek.">Lisszabon kevésből</button>
+              </div>
+              <div class="button-row button-row--tight">
+                <button type="button" class="btn btn--secondary btn--sm" data-action="parse-prompt"><svg class="icon icon--sm"><use href="#i-sliders"/></svg>Adatok kinyerése a szövegből</button>
+                <span class="field-help">A felismert adatok kitöltik az alábbi mezőket.</span>
+              </div>
+              <div class="parsed" id="gen-parsed" hidden></div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field field--full">
+                <label for="gen-destination">Úti cél <span class="req" aria-hidden="true">*</span></label>
+                <input id="gen-destination" name="destination" type="text" list="destination-suggestions" placeholder="pl. Róma" autocomplete="off">
+                <p class="field-error" data-error-for="destination"></p>
+              </div>
+              <div class="field">
+                <label for="gen-start">Utazás kezdete <span class="req" aria-hidden="true">*</span></label>
+                <input id="gen-start" name="startDate" type="date">
+                <p class="field-error" data-error-for="startDate"></p>
+              </div>
+              <div class="field">
+                <label for="gen-end">Utazás vége <span class="req" aria-hidden="true">*</span></label>
+                <input id="gen-end" name="endDate" type="date">
+                <p class="field-error" data-error-for="endDate"></p>
+              </div>
+              <div class="field">
+                <label for="gen-travelers">Utazók száma</label>
+                <div class="stepper">
+                  <button type="button" class="stepper__btn" data-action="step" data-target="gen-travelers" data-step="-1" aria-label="Eggyel kevesebb utazó">−</button>
+                  <input id="gen-travelers" name="travelers" type="number" min="1" max="12" value="2" inputmode="numeric">
+                  <button type="button" class="stepper__btn" data-action="step" data-target="gen-travelers" data-step="1" aria-label="Eggyel több utazó">+</button>
+                </div>
+                <p class="field-error" data-error-for="travelers"></p>
+              </div>
+              <div class="field">
+                <label for="gen-budget">Költségkeret</label>
+                <div class="input-group input-group--select">
+                  <input id="gen-budget" name="budget" type="number" min="0" step="1" inputmode="decimal" placeholder="nem kötelező">
+                  <select id="gen-currency" name="currency" class="currency-select" aria-label="Pénznem"></select>
+                </div>
+                <p class="field-error" data-error-for="budget"></p>
+              </div>
+            </div>
+
+            <fieldset class="chip-fieldset">
+              <legend>Utazási stílus</legend>
+              <div class="chip-options" id="gen-styles"></div>
+            </fieldset>
+
+            <fieldset class="chip-fieldset">
+              <legend>Érdeklődési körök <span class="legend-help">több is választható</span></legend>
+              <div class="chip-options" id="gen-interests"></div>
+            </fieldset>
+
+            <fieldset class="chip-fieldset">
+              <legend>Tempó</legend>
+              <div class="pace-options" id="gen-pace"></div>
+            </fieldset>
+
+            <button type="submit" class="btn btn--ai btn--lg btn--block" id="gen-submit"><svg class="icon"><use href="#i-sparkle"/></svg>Útiterv generálása</button>
+            <p class="form-note"><svg class="icon icon--sm"><use href="#i-info"/></svg>A prototípusban a generálás szimulált: valódi nyelvi modell nem fut, az útiterv előre elkészített mintákból áll össze a megadott adatok alapján.</p>
+          </form>
+
+          <section class="card gen-result" id="gen-result" aria-live="polite" aria-label="Generált útiterv"></section>
+        </div>
+      </section>
+
+      <!-- ===== Költségvetés ===== -->
+      <section class="view" data-view="budget" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">Költségvetés-tervező</p>
+            <h1 class="view-title">Kiadások és keretek</h1>
+            <p class="view-sub">Rögzítsd a kiadásaidat. A fennmaradó összeg és a kategóriák szerinti bontás azonnal frissül.</p>
+          </div>
+          <label class="trip-picker" for="budget-trip-select">
+            <span>Utazás</span>
+            <select id="budget-trip-select" data-picker="budget"></select>
+          </label>
+          <svg class="doodle view-head__doodle view-head__doodle--coins" aria-hidden="true"><use href="#d-coins"/></svg>
+        </header>
+        <div id="budget-root"></div>
+      </section>
+
+      <!-- ===== Térkép ===== -->
+      <section class="view" data-view="map" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">Térképnézet</p>
+            <h1 class="view-title">Merre jársz majd?</h1>
+            <p class="view-sub">A programok helyszínei napi bontásban, a bejárás sorrendjében.</p>
+          </div>
+          <label class="trip-picker" for="map-trip-select">
+            <span>Utazás</span>
+            <select id="map-trip-select" data-picker="map"></select>
+          </label>
+          <svg class="doodle view-head__doodle view-head__doodle--compass" aria-hidden="true"><use href="#d-compass"/></svg>
+        </header>
+        <div id="map-root"></div>
+      </section>
+
+      <!-- ===== Kedvencek ===== -->
+      <section class="view" data-view="favorites" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">Kedvencek</p>
+            <h1 class="view-title">Úti célok, amelyekről álmodozol</h1>
+            <p class="view-sub">A szívvel jelölt úti célok és csillaggal jelölt utazások itt gyűlnek.</p>
+          </div>
+          <div class="segmented" id="fav-filter" role="group" aria-label="Úti célok szűrése">
+            <button type="button" class="segmented__btn is-active" data-fav-filter="all" aria-pressed="true">Összes úti cél</button>
+            <button type="button" class="segmented__btn" data-fav-filter="fav" aria-pressed="false">Csak kedvencek</button>
+          </div>
+          <svg class="doodle view-head__doodle view-head__doodle--heart" aria-hidden="true"><use href="#d-heart"/></svg>
+        </header>
+        <section class="fav-trips" id="fav-trips-section" aria-labelledby="fav-trips-title">
+          <h2 class="section-title" id="fav-trips-title">Kedvenc utazásaim</h2>
+          <div class="trip-grid trip-grid--compact" id="fav-trips"></div>
+        </section>
+        <section aria-labelledby="fav-dest-title">
+          <h2 class="section-title" id="fav-dest-title">Úti célok</h2>
+          <div class="inspo-grid" id="fav-destinations"></div>
+        </section>
+      </section>
+
+      <!-- ===== Profil és beállítások ===== -->
+      <section class="view" data-view="profile" hidden>
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">Profil és beállítások</p>
+            <h1 class="view-title">A te Itinerád</h1>
+            <p class="view-sub">Ezek az adatok alapértelmezésként jelennek meg új utazásoknál és az útitervgenerátorban.</p>
+          </div>
+          <svg class="doodle view-head__doodle view-head__doodle--camera" aria-hidden="true"><use href="#d-camera"/></svg>
+        </header>
+
+        <div class="profile-layout">
+          <aside class="card profile-card">
+            <span class="avatar avatar--xl" id="profile-avatar">RD</span>
+            <h2 class="profile-card__name" id="profile-name">Rácz Dorina</h2>
+            <p class="profile-card__email" id="profile-email">demo@itinera.hu</p>
+            <p class="profile-card__since" id="profile-since"></p>
+            <dl class="profile-stats" id="profile-stats"></dl>
+          </aside>
+
+          <div class="profile-main">
+            <form id="profile-form" class="card form-card" novalidate>
+              <fieldset class="form-section">
+                <legend class="form-section__title">Személyes adatok</legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="pf-name">Teljes név</label>
+                    <input id="pf-name" name="name" type="text" autocomplete="name" maxlength="60">
+                    <p class="field-error" data-error-for="name"></p>
+                  </div>
+                  <div class="field">
+                    <label for="pf-email">E-mail-cím</label>
+                    <input id="pf-email" name="email" type="email" autocomplete="email">
+                    <p class="field-error" data-error-for="email"></p>
+                  </div>
+                  <div class="field">
+                    <label for="pf-home">Indulási város</label>
+                    <input id="pf-home" name="homeCity" type="text" maxlength="40" placeholder="pl. Budapest">
+                  </div>
+                  <div class="field">
+                    <label for="pf-currency">Alapértelmezett pénznem</label>
+                    <select id="pf-currency" name="currency" class="currency-select"></select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend class="form-section__title">Utazási preferenciák</legend>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="pf-style">Preferált utazási stílus</label>
+                    <select id="pf-style" name="style"></select>
+                  </div>
+                  <div class="field">
+                    <label for="pf-pace">Kedvelt tempó</label>
+                    <select id="pf-pace" name="pace"></select>
+                  </div>
+                </div>
+                <div class="chip-fieldset chip-fieldset--plain">
+                  <p class="label-like">Érdeklődési körök</p>
+                  <div class="chip-options" id="pf-interests"></div>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend class="form-section__title">Értesítések</legend>
+                <div class="switch-list">
+                  <label class="switch-row">
+                    <span><strong>Emlékeztető indulás előtt</strong><small>E-mail 7 nappal és 1 nappal az utazás előtt.</small></span>
+                    <input type="checkbox" class="switch" name="notifyReminders" id="pf-notify-reminders">
+                  </label>
+                  <label class="switch-row">
+                    <span><strong>Költségkeret-figyelmeztetés</strong><small>Szólunk, ha a kiadások elérik a keret 90%-át.</small></span>
+                    <input type="checkbox" class="switch" name="notifyBudget" id="pf-notify-budget">
+                  </label>
+                  <label class="switch-row">
+                    <span><strong>Közös utazások változásai</strong><small>Ha egy útitárs módosít egy megosztott utazást.</small></span>
+                    <input type="checkbox" class="switch" name="notifyShared" id="pf-notify-shared">
+                  </label>
+                  <label class="switch-row">
+                    <span><strong>Havi inspiráció</strong><small>Szezonális úti célok és útitervötletek.</small></span>
+                    <input type="checkbox" class="switch" name="notifyNewsletter" id="pf-notify-newsletter">
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--ghost" data-action="reset-profile-form">Változtatások elvetése</button>
+                <button type="submit" class="btn btn--primary">Mentés</button>
+              </div>
+            </form>
+
+            <section class="card settings-card" aria-labelledby="appearance-title">
+              <h2 class="form-section__title" id="appearance-title">Megjelenés</h2>
+              <p class="field-help">A rendszerbeállítás a készülék világos vagy sötét módját követi.</p>
+              <div class="segmented segmented--wide" id="theme-options" role="radiogroup" aria-label="Megjelenési mód">
+                <button type="button" class="segmented__btn" data-theme-option="system" role="radio" aria-checked="false"><svg class="icon icon--sm"><use href="#i-compass"/></svg>Rendszer</button>
+                <button type="button" class="segmented__btn" data-theme-option="light" role="radio" aria-checked="false"><svg class="icon icon--sm"><use href="#i-sun"/></svg>Világos</button>
+                <button type="button" class="segmented__btn" data-theme-option="dark" role="radio" aria-checked="false"><svg class="icon icon--sm"><use href="#i-moon"/></svg>Sötét</button>
+              </div>
+            </section>
+
+            <section class="card settings-card" aria-labelledby="data-title">
+              <h2 class="form-section__title" id="data-title">Adatok és fiók</h2>
+              <p class="field-help">A prototípus az adatokat csak ebben a böngészőben tárolja (localStorage).</p>
+              <div class="button-row">
+                <button type="button" class="btn btn--ghost" data-action="reset-demo"><svg class="icon"><use href="#i-refresh"/></svg>Mintaadatok visszaállítása</button>
+                <button type="button" class="btn btn--danger-ghost" data-action="logout"><svg class="icon"><use href="#i-logout"/></svg>Kijelentkezés</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobil alsó navigáció -->
+  <nav class="bottom-nav" aria-label="Mobil navigáció">
+    <a href="#/dashboard" class="bottom-nav__link" data-nav="dashboard"><svg class="icon"><use href="#i-compass"/></svg><span>Áttekintés</span></a>
+    <a href="#/trips" class="bottom-nav__link" data-nav="trips"><svg class="icon"><use href="#i-suitcase"/></svg><span>Utazások</span></a>
+    <a href="#/generate" class="bottom-nav__link bottom-nav__link--ai" data-nav="generate"><svg class="icon"><use href="#i-sparkle"/></svg><span>AI-terv</span></a>
+    <a href="#/budget" class="bottom-nav__link" data-nav="budget"><svg class="icon"><use href="#i-wallet"/></svg><span>Költségek</span></a>
+    <a href="#/profile" class="bottom-nav__link" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span>Profil</span></a>
+  </nav>
+</div>
+
+<datalist id="destination-suggestions"></datalist>
+
+<!-- =========================================================
+     MODALABLAKOK
+     ========================================================= -->
+
+<!-- Megerősítés -->
+<dialog class="modal modal--sm" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <div class="modal__inner">
+    <div class="modal__body confirm">
+      <span class="confirm__icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span>
+      <h2 class="modal__title" id="dlg-confirm-title">Biztosan törlöd?</h2>
+      <p class="confirm__message" id="dlg-confirm-message"></p>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="button" class="btn btn--danger" id="dlg-confirm-ok">Törlés</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- Program hozzáadása / szerkesztése -->
+<dialog class="modal" id="dlg-activity" aria-labelledby="dlg-activity-title">
+  <form class="modal__inner" id="activity-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-activity-title">Új program</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <div class="form-grid">
+        <div class="field field--full">
+          <label for="af-title">Program neve <span class="req" aria-hidden="true">*</span></label>
+          <input id="af-title" name="title" type="text" maxlength="80" placeholder="pl. Colosseum és Forum Romanum">
+          <p class="field-error" data-error-for="title"></p>
+        </div>
+        <div class="field field--full">
+          <label for="af-location">Helyszín <span class="req" aria-hidden="true">*</span></label>
+          <input id="af-location" name="location" type="text" maxlength="80" placeholder="pl. Piazza del Colosseo">
+          <p class="field-error" data-error-for="location"></p>
+        </div>
+        <div class="field">
+          <label for="af-day">Utazási nap</label>
+          <select id="af-day" name="day"></select>
+        </div>
+        <div class="field">
+          <label for="af-time">Kezdési idő <span class="req" aria-hidden="true">*</span></label>
+          <input id="af-time" name="time" type="time" step="300">
+          <p class="field-error" data-error-for="time"></p>
+        </div>
+        <div class="field">
+          <label for="af-duration">Becsült időtartam</label>
+          <select id="af-duration" name="duration"></select>
+        </div>
+        <div class="field">
+          <label for="af-category">Kategória</label>
+          <select id="af-category" name="category"></select>
+        </div>
+        <div class="field">
+          <label for="af-cost">Költség (összesen) <span class="label-suffix" id="af-currency-label">EUR</span></label>
+          <input id="af-cost" name="cost" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0">
+          <p class="field-error" data-error-for="cost"></p>
+        </div>
+        <div class="field field--full">
+          <label for="af-note">Megjegyzés</label>
+          <textarea id="af-note" name="note" rows="2" maxlength="240" placeholder="Foglalás, nyitvatartás, tipp…"></textarea>
+        </div>
+      </div>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="submit" class="btn btn--primary">Program mentése</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Kiadás hozzáadása / szerkesztése -->
+<dialog class="modal" id="dlg-expense" aria-labelledby="dlg-expense-title">
+  <form class="modal__inner" id="expense-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-expense-title">Új kiadás</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <div class="form-grid">
+        <div class="field field--full">
+          <label for="ef-title">Megnevezés <span class="req" aria-hidden="true">*</span></label>
+          <input id="ef-title" name="title" type="text" maxlength="70" placeholder="pl. Múzeumbelépők">
+          <p class="field-error" data-error-for="title"></p>
+        </div>
+        <div class="field">
+          <label for="ef-category">Kategória</label>
+          <select id="ef-category" name="category"></select>
+        </div>
+        <div class="field">
+          <label for="ef-amount">Összeg <span class="label-suffix" id="ef-currency-label">EUR</span> <span class="req" aria-hidden="true">*</span></label>
+          <input id="ef-amount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+          <p class="field-error" data-error-for="amount"></p>
+        </div>
+        <div class="field">
+          <label for="ef-date">Dátum <span class="req" aria-hidden="true">*</span></label>
+          <input id="ef-date" name="date" type="date">
+          <p class="field-error" data-error-for="date"></p>
+        </div>
+        <div class="field">
+          <label for="ef-note">Megjegyzés</label>
+          <input id="ef-note" name="note" type="text" maxlength="100" placeholder="pl. kártyával fizetve">
+        </div>
+      </div>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="submit" class="btn btn--primary">Kiadás mentése</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Szállás -->
+<dialog class="modal" id="dlg-stay" aria-labelledby="dlg-stay-title">
+  <form class="modal__inner" id="stay-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-stay-title">Szállás hozzáadása</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <div class="form-grid">
+        <div class="field field--full">
+          <label for="sf-name">Szállás neve <span class="req" aria-hidden="true">*</span></label>
+          <input id="sf-name" name="name" type="text" maxlength="80" placeholder="pl. Hotel Campo de' Fiori">
+          <p class="field-error" data-error-for="name"></p>
+        </div>
+        <div class="field field--full">
+          <label for="sf-address">Cím</label>
+          <input id="sf-address" name="address" type="text" maxlength="120" placeholder="Utca, házszám, város">
+        </div>
+        <div class="field">
+          <label for="sf-checkin">Bejelentkezés <span class="req" aria-hidden="true">*</span></label>
+          <input id="sf-checkin" name="checkIn" type="date">
+          <p class="field-error" data-error-for="checkIn"></p>
+        </div>
+        <div class="field">
+          <label for="sf-checkout">Kijelentkezés <span class="req" aria-hidden="true">*</span></label>
+          <input id="sf-checkout" name="checkOut" type="date">
+          <p class="field-error" data-error-for="checkOut"></p>
+        </div>
+        <div class="field">
+          <label for="sf-ref">Foglalási azonosító</label>
+          <input id="sf-ref" name="ref" type="text" maxlength="40" placeholder="pl. HCF-48213">
+        </div>
+        <div class="field">
+          <label for="sf-price">Ár (összesen) <span class="label-suffix" data-currency-label>EUR</span></label>
+          <input id="sf-price" name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+          <p class="field-error" data-error-for="price"></p>
+        </div>
+        <div class="field field--full">
+          <label for="sf-notes">Megjegyzések</label>
+          <textarea id="sf-notes" name="notes" rows="2" maxlength="240" placeholder="Reggeli, késői érkezés, parkolás…"></textarea>
+        </div>
+        <label class="check field--full" id="sf-expense-row">
+          <input type="checkbox" name="addExpense" id="sf-add-expense" checked>
+          <span class="check__box" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span>Az ár rögzítése kiadásként a költségvetésben</span>
+        </label>
+      </div>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="submit" class="btn btn--primary">Szállás mentése</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Közlekedés -->
+<dialog class="modal" id="dlg-transport" aria-labelledby="dlg-transport-title">
+  <form class="modal__inner" id="transport-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-transport-title">Közlekedés hozzáadása</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <div class="form-grid">
+        <div class="field">
+          <label for="trf-type">Közlekedés típusa</label>
+          <select id="trf-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="trf-scope">Szakasz</label>
+          <select id="trf-scope" name="scope">
+            <option value="journey">Odajutás / hazaút</option>
+            <option value="local">Helyi közlekedés</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="trf-from">Indulási hely <span class="req" aria-hidden="true">*</span></label>
+          <input id="trf-from" name="from" type="text" maxlength="60" placeholder="pl. Budapest (BUD)">
+          <p class="field-error" data-error-for="from"></p>
+        </div>
+        <div class="field">
+          <label for="trf-to">Érkezési hely <span class="req" aria-hidden="true">*</span></label>
+          <input id="trf-to" name="to" type="text" maxlength="60" placeholder="pl. Róma Fiumicino (FCO)">
+          <p class="field-error" data-error-for="to"></p>
+        </div>
+        <div class="field">
+          <label for="trf-depart">Indulás <span class="req" aria-hidden="true">*</span></label>
+          <input id="trf-depart" name="depart" type="datetime-local">
+          <p class="field-error" data-error-for="depart"></p>
+        </div>
+        <div class="field">
+          <label for="trf-arrive">Érkezés</label>
+          <input id="trf-arrive" name="arrive" type="datetime-local">
+          <p class="field-error" data-error-for="arrive"></p>
+        </div>
+        <div class="field">
+          <label for="trf-ref">Foglalási vagy járatazonosító</label>
+          <input id="trf-ref" name="ref" type="text" maxlength="40" placeholder="pl. W6 2345">
+        </div>
+        <div class="field">
+          <label for="trf-cost">Költség <span class="label-suffix" data-currency-label>EUR</span></label>
+          <input id="trf-cost" name="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+          <p class="field-error" data-error-for="cost"></p>
+        </div>
+        <div class="field field--full">
+          <label for="trf-notes">Megjegyzések</label>
+          <textarea id="trf-notes" name="notes" rows="2" maxlength="240" placeholder="Poggyász, beszállókapu, átszállás…"></textarea>
+        </div>
+        <label class="check field--full" id="trf-expense-row">
+          <input type="checkbox" name="addExpense" id="trf-add-expense" checked>
+          <span class="check__box" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span>A költség rögzítése kiadásként a költségvetésben</span>
+        </label>
+      </div>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="submit" class="btn btn--primary">Mentés</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Megosztás -->
+<dialog class="modal" id="dlg-share" aria-labelledby="dlg-share-title">
+  <div class="modal__inner">
+    <header class="modal__head">
+      <div>
+        <h2 class="modal__title" id="dlg-share-title">Utazás megosztása</h2>
+        <p class="modal__sub" id="dlg-share-sub"></p>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <form id="share-form" class="share-form" novalidate>
+        <div class="field share-form__email">
+          <label for="sh-email">Útitárs e-mail-címe</label>
+          <input id="sh-email" name="email" type="email" placeholder="utitars@pelda.hu">
+          <p class="field-error" data-error-for="email"></p>
+        </div>
+        <div class="field share-form__role">
+          <label for="sh-role">Jogosultság</label>
+          <select id="sh-role" name="role">
+            <option value="editor">Szerkesztheti</option>
+            <option value="viewer">Csak megtekintheti</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn--primary share-form__submit">Meghívás</button>
+      </form>
+      <h3 class="subhead">Hozzáféréssel rendelkezik</h3>
+      <ul class="people-list" id="share-list"></ul>
+      <div class="share-link">
+        <svg class="icon"><use href="#i-link"/></svg>
+        <input type="text" id="share-link-input" readonly aria-label="Megosztási link">
+        <button type="button" class="btn btn--secondary btn--sm" data-action="copy-share-link"><svg class="icon icon--sm"><use href="#i-copy"/></svg>Másolás</button>
+      </div>
+      <p class="form-note"><svg class="icon icon--sm"><use href="#i-info"/></svg>Szimuláció: a prototípus nem küld e-mailt, és a link nem nyitható meg más eszközön.</p>
+    </div>
+  </div>
+</dialog>
+
+<!-- Elfelejtett jelszó -->
+<dialog class="modal modal--sm" id="dlg-forgot" aria-labelledby="dlg-forgot-title">
+  <form class="modal__inner" id="forgot-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-forgot-title">Új jelszó kérése</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body">
+      <p class="modal__text">Add meg a fiókodhoz tartozó e-mail-címet, és küldünk egy linket az új jelszó beállításához.</p>
+      <div class="field">
+        <label for="fg-email">E-mail-cím</label>
+        <input id="fg-email" name="email" type="email" placeholder="nev@pelda.hu">
+        <p class="field-error" data-error-for="email"></p>
+      </div>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close>Mégse</button>
+      <button type="submit" class="btn btn--primary">Link küldése</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Adatkezelési feltételek -->
+<dialog class="modal" id="dlg-terms" aria-labelledby="dlg-terms-title">
+  <div class="modal__inner">
+    <header class="modal__head">
+      <h2 class="modal__title" id="dlg-terms-title">Adatkezelési feltételek</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="modal__body prose">
+      <p>Ez a szöveg a prototípus része, jogi érvénye nincs. A végleges rendszerben itt jelenik meg a teljes adatkezelési tájékoztató.</p>
+      <h3>Milyen adatokat tárolunk?</h3>
+      <p>A nevedet, az e-mail-címedet, valamint az általad rögzített utazásokat, programokat, kiadásokat és foglalási adatokat.</p>
+      <h3>Hol tárolódnak az adatok?</h3>
+      <p>A prototípusban kizárólag a saját böngésződ helyi tárolójában (localStorage). Szerverre semmi nem kerül.</p>
+      <h3>Mesterséges intelligencia</h3>
+      <p>A végleges rendszerben az útitervgeneráláshoz a megadott utazási igények egy nagy nyelvi modellhez kerülnek. Személyes azonosító adatot nem küldünk a modellnek.</p>
+    </div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--primary" data-action="accept-terms">Elolvastam és elfogadom</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- Nyomtatási nézet -->
+<dialog class="modal modal--print" id="dlg-print" aria-labelledby="dlg-print-title">
+  <div class="modal__inner">
+    <header class="modal__head no-print">
+      <div>
+        <h2 class="modal__title" id="dlg-print-title">Nyomtatási nézet</h2>
+        <p class="modal__sub">A böngésző nyomtatási ablakában PDF-be is mentheted.</p>
+      </div>
+      <div class="button-row button-row--tight">
+        <button type="button" class="btn btn--primary btn--sm" data-action="do-print"><svg class="icon icon--sm"><use href="#i-printer"/></svg>Nyomtatás / PDF</button>
+        <button type="button" class="icon-btn" data-close aria-label="Bezárás"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+    </header>
+    <div class="modal__body">
+      <article class="print-sheet" id="print-sheet"></article>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
