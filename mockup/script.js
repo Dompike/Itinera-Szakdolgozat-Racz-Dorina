@@ -111,6 +111,14 @@ const INTERESTS = {
   photo: 'Fotózás',
 };
 
+/** Az érdeklődési kör címkéjének osztályai az űrlap kiválasztott címkéivel egyezően: a listabeli helye adja
+ *  a színt (mustár, minden második rózsa, minden harmadik égszínkék) és a dőlést (páros helyen jobbra). */
+function interestChipClass(key) {
+  const n = Object.keys(INTERESTS).indexOf(key) + 1;
+  const tone = n % 3 === 0 ? 'sky' : n % 2 === 0 ? 'rose' : 'mustard';
+  return `chip chip--interest chip--${tone}${n % 2 === 0 ? ' chip--tilt-right' : ''}`;
+}
+
 const PACES = {
   relaxed: { label: 'Laza', desc: 'Napi 2–3 program, sok szabadidő', dots: 1 },
   balanced: { label: 'Kiegyensúlyozott', desc: 'Napi 3–4 program, szünetekkel', dots: 2 },
@@ -250,7 +258,83 @@ function postmarkEl(top, main, bottom, cls = '') {
     el('span', { class: 'postmark__ring' },
       el('span', { class: 'postmark__top', text: top }),
       el('strong', { class: 'postmark__main', text: main }),
-      el('span', { class: 'postmark__bottom', text: bottom })));
+      bottom ? el('span', { class: 'postmark__bottom', text: bottom }) : null));
+}
+/**
+ * Vektoros gumibélyegző-lenyomat: kissé szabálytalan, változó vastagságú gyűrű, íves felirat,
+ * egyenetlen nyomás és apró festékhiányok. Tiszta SVG, ezért minden nagyításon éles marad.
+ * A szabálytalanság a szövegből számolt magból jön, így ugyanaz a pecsét mindig ugyanúgy néz ki.
+ */
+let inkStampSeq = 0;
+function inkStampEl(top, main, bottom, cls = '', seedKey = '') {
+  const rnd = mulberry32(hashString(`${seedKey}|${top}|${main}|${bottom}`));
+  const C = 60;
+  const wave = (amps) => {
+    const parts = amps.map((a, i) => ({ a, k: i + 2, p: rnd() * Math.PI * 2 }));
+    return (t) => parts.reduce((sum, w) => sum + w.a * Math.sin(w.k * t + w.p), 0);
+  };
+  const outline = (radius, t) => [C + radius * Math.cos(t), C + radius * Math.sin(t)];
+  const loop = (radiusAt, reverse = false) => {
+    const pts = [];
+    for (let i = 0; i < 160; i++) {
+      const t = ((reverse ? 160 - i : i) / 160) * Math.PI * 2;
+      pts.push(outline(radiusAt(t), t).map((v) => v.toFixed(2)).join(' '));
+    }
+    return `M${pts.join('L')}Z`;
+  };
+  const shape = wave([1.3, 0.8, 0.45]);
+  const thickness = wave([0.55, 0.35]);
+  const ring = loop((t) => 56.5 + shape(t)) + loop((t) => 51.8 + shape(t) - thickness(t), true);
+  const dashed = loop((t) => 46 + shape(t) * 0.8);
+
+  const id = `ink-stamp-${++inkStampSeq}`;
+  const arcPath = (r, upper, key) => svgEl('path', {
+    id: `${id}-${key}`, fill: 'none',
+    d: upper ? `M${C - r} ${C}A${r} ${r} 0 0 1 ${C + r} ${C}` : `M${C - r} ${C}A${r} ${r} 0 0 0 ${C + r} ${C}`,
+  });
+  const arcText = (text, key) => (text ? svgEl('text', { class: 'inkstamp__label', 'font-size': Math.min(11, 92 / (text.length * 0.86)).toFixed(2) },
+    svgEl('textPath', { href: `#${id}-${key}`, startOffset: '50%', 'text-anchor': 'middle', text: text.toLocaleUpperCase('hu') })) : null);
+  const mainSize = main.length <= 1 ? 40 : Math.min(28, 70 / (main.length * 0.62));
+  // A pecsét elemei; kétszer rajzoljuk: alul papírszínű körvonalként (fotón ettől olvasható), felül tintával
+  const marks = () => [
+    svgEl('path', { class: 'inkstamp__ring', d: ring, 'fill-rule': 'evenodd' }),
+    svgEl('path', { class: 'inkstamp__dash', d: dashed }),
+    arcText(top, 'top'),
+    arcText(bottom, 'bottom'),
+    svgEl('text', { class: 'inkstamp__main', x: C, y: C + mainSize * 0.36, 'font-size': mainSize.toFixed(2), 'text-anchor': 'middle', text: main }),
+  ];
+
+  const angle = rnd() * 360;
+  const specks = [];
+  for (let i = 0; i < 64; i++) {
+    const t = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd()) * 58;
+    specks.push(svgEl('circle', { cx: (C + r * Math.cos(t)).toFixed(2), cy: (C + r * Math.sin(t)).toFixed(2), r: (0.3 + rnd() * rnd() * 1.3).toFixed(2), fill: '#000' }));
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = rnd() * Math.PI * 2;
+    const r = 30 + rnd() * 26;
+    specks.push(svgEl('ellipse', {
+      cx: (C + r * Math.cos(t)).toFixed(2), cy: (C + r * Math.sin(t)).toFixed(2),
+      rx: (2 + rnd() * 3).toFixed(2), ry: '0.45', fill: '#000',
+      transform: `rotate(${(rnd() * 180).toFixed(0)} ${(C + r * Math.cos(t)).toFixed(2)} ${(C + r * Math.sin(t)).toFixed(2)})`,
+    }));
+  }
+
+  return el('span', { class: `inkstamp ${cls}`.trim(), 'aria-hidden': 'true' },
+    svgEl('svg', { viewBox: '0 0 120 120', focusable: 'false' },
+      svgEl('defs', {},
+        arcPath(32.5, true, 'top'),
+        arcPath(40.5, false, 'bottom'),
+        svgEl('linearGradient', { id: `${id}-press`, gradientTransform: `rotate(${angle.toFixed(0)} .5 .5)` },
+          svgEl('stop', { offset: '0', 'stop-color': '#fff' }),
+          svgEl('stop', { offset: '.55', 'stop-color': '#fff' }),
+          svgEl('stop', { offset: '1', 'stop-color': '#a6a6a6' })),
+        svgEl('mask', { id: `${id}-wear`, maskUnits: 'userSpaceOnUse', x: '-10', y: '-10', width: '140', height: '140' },
+          svgEl('rect', { x: '-10', y: '-10', width: '140', height: '140', fill: `url(#${id}-press)` }),
+          specks)),
+      svgEl('g', { class: 'inkstamp__halo' }, marks()),
+      svgEl('g', { mask: `url(#${id}-wear)` }, marks())));
 }
 function fillSelect(select, entries, value) {
   if (!select) return;
@@ -464,6 +548,7 @@ const ui = {
   shareTripId: null,
   drag: null,
   focusPackId: null,
+  tripTipObserver: null,
 };
 
 function saveState() { storage.set(STORAGE_KEY, state); }
@@ -1104,33 +1189,21 @@ function budgetBar(spent, budget, extraCls = '') {
 }
 
 function tripCard(trip) {
-  const spent = tripSpent(trip);
-  const days = tripDayCount(trip);
+  // Csak a lényeg látszik; a többi adat a kártyára kattintva, a részletes oldalon.
   return el('article', { class: 'trip-card' },
     el('span', { class: 'tape', 'aria-hidden': 'true' }),
     tripMedia(trip, 'trip-card__media', 800),
     el('div', { class: 'trip-card__badges' },
-      statusChip(trip, 'status--on-photo'),
       el('button', {
         type: 'button', class: `icon-btn icon-btn--photo icon-btn--sm trip-card__fav${trip.favorite ? ' is-on' : ''}`,
         'data-action': 'toggle-trip-fav', 'data-id': trip.id, 'aria-pressed': String(!!trip.favorite),
         'aria-label': trip.favorite ? 'Eltávolítás a kedvencek közül' : 'Megjelölés kedvencként',
       }, icon('star'))),
     el('div', { class: 'trip-card__body' },
-      el('div', {},
-        el('h3', { class: 'trip-card__title' }, el('a', { href: `#/trip/${trip.id}`, text: trip.name })),
-        el('p', { class: 'trip-card__dest' }, icon('pin'), [trip.destination, trip.country].filter(Boolean).join(', '))),
-      el('div', { class: 'trip-card__meta' },
-        el('span', {}, icon('calendar'), formatDateRange(trip.startDate, trip.endDate)),
-        el('span', {}, icon('clock'), `${days} nap`),
-        el('span', {}, icon('users'), `${trip.travelers} fő`)),
-      el('div', { class: 'trip-card__budget' },
-        el('div', { class: 'trip-card__budget-nums' },
-          el('span', {}, el('strong', { text: formatMoney(spent, trip.currency) }), ' elköltve'),
-          el('span', { text: `keret: ${formatMoney(trip.budget, trip.currency)}` })),
-        budgetBar(spent, trip.budget))),
+      el('h3', { class: 'trip-card__title' }, el('a', { href: `#/trip/${trip.id}`, text: trip.name })),
+      el('p', { class: 'trip-card__dest' }, icon('pin'), [trip.destination, trip.country].filter(Boolean).join(', '))),
     el('div', { class: 'trip-card__foot' },
-      el('span', { class: 'trip-card__foot-label' }, icon('clock', 'icon icon--sm'), countdownText(trip)),
+      el('span', { class: 'trip-card__foot-label' }, icon('calendar', 'icon icon--sm'), formatDateRange(trip.startDate, trip.endDate)),
       el('div', { class: 'trip-card__actions' },
         el('button', { type: 'button', class: 'icon-btn icon-btn--sm has-tip', 'data-action': 'edit-trip', 'data-id': trip.id, 'aria-label': `${trip.name} szerkesztése`, 'data-tip': 'Szerkesztés' }, icon('edit')),
         el('button', { type: 'button', class: 'icon-btn icon-btn--sm icon-btn--danger has-tip', 'data-action': 'delete-trip', 'data-id': trip.id, 'aria-label': `${trip.name} törlése`, 'data-tip': 'Törlés' }, icon('trash')))));
@@ -1151,21 +1224,23 @@ function inspoCard(key) {
   const d = DESTINATIONS[key];
   const fav = state.favorites.includes(key);
   const cur = state.profile.currency;
-  const perDay = `~${formatMoney(roundMoney(convertMoney(d.daily, 'EUR', cur), cur), cur)}/fő/nap`;
+  const perDay = `~${formatMoney(roundMoney(convertMoney(d.daily, 'EUR', cur), cur), cur)}`;
   const media = mediaEl({ imgId: d.img, label: d.name, alt: d.alt }, 'inspo-card__media', 700);
   return el('article', { class: 'inspo-card' },
     el('div', { class: 'postage inspo-card__stamp' },
       media,
-      el('span', { class: 'inspo-card__value', text: perDay }),
+      el('span', { class: 'inspo-card__value', text: `${perDay}/fő/nap` }),
       el('button', {
         type: 'button', class: `icon-btn icon-btn--photo icon-btn--sm inspo-card__fav${fav ? ' is-on' : ''}`,
         'data-action': 'toggle-fav-dest', 'data-key': key, 'aria-pressed': String(fav),
         'aria-label': fav ? `${d.name} eltávolítása a kedvencek közül` : `${d.name} hozzáadása a kedvencekhez`,
       }, icon('heart'))),
-    fav ? postmarkEl('Kedvenc', '♥', d.country.slice(0, 14), 'postmark--sm inspo-card__postmark') : null,
     el('div', { class: 'inspo-card__body' },
-      el('h3', { class: 'inspo-card__title', text: d.name }),
-      el('p', { class: 'inspo-card__country', text: d.country }),
+      el('div', { class: 'inspo-card__head' },
+        el('div', {},
+          el('h3', { class: 'inspo-card__title', text: d.name }),
+          el('p', { class: 'inspo-card__country', text: d.country })),
+        fav ? inkStampEl('Kedvenc', '♥', '', 'inspo-card__postmark', key) : null),
       el('p', { class: 'inspo-card__tagline', text: d.tagline }),
       el('div', { class: 'inspo-card__meta' },
         el('span', { class: 'chip chip--outline' }, icon('calendar'), d.season)),
@@ -1183,7 +1258,7 @@ function renderDashboard() {
   const active = [...g.ongoing, ...g.upcoming];
   const hour = new Date().getHours();
   const greeting = hour < 10 ? 'Jó reggelt' : hour < 18 ? 'Szép napot' : 'Jó estét';
-  $('#dash-date').textContent = formatDate(todayISO(), { weekday: true });
+  $('#dash-date').textContent = `Áttekintés · ${formatDate(todayISO(), { weekday: true })}`;
   $('#dash-greeting').replaceChildren(`${greeting}, `, el('mark', { class: 'hl', text: firstName(p.name) || 'utazó' }), '!');
 
   let lead = 'Hová utazol legközelebb? Hozz létre egy utazást, vagy kérj egy kész útitervet az AI-tól.';
@@ -1231,23 +1306,10 @@ function renderFeatureTrip(box, trip) {
   const plannedDays = new Set(trip.activities.map((a) => a.day)).size;
   const packed = trip.packing.filter((i) => i.done).length;
   const label = status === 'ongoing' ? 'Most zajlik!' : status === 'upcoming' ? 'A következő kaland' : 'Legutóbbi utazás';
-  let big, bigLabel, caption;
-  if (status === 'upcoming') {
-    const d = daysUntil(trip);
-    big = String(d); bigLabel = 'nap az indulásig';
-    caption = d === 1 ? 'Holnap indulunk!' : `Már csak ${d} nap… és ${trip.destination}!`;
-  } else if (status === 'ongoing') {
-    big = `${currentDayIndex(trip)}.`; bigLabel = `nap a ${days}-ból`;
-    caption = `Üdvözlet innen: ${trip.destination}!`;
-  } else {
-    big = String(days); bigLabel = 'napos utazás volt';
-    caption = `Szép emlék: ${trip.destination}`;
-  }
   const year = parseDate(trip.startDate).getFullYear();
 
   box.replaceChildren(el('article', { class: 'feature-trip', 'data-action': 'open-trip', 'data-id': trip.id, role: 'link', tabindex: '0', 'aria-label': `${trip.name} megnyitása` },
-    el('span', { class: 'tape tape--left', 'aria-hidden': 'true' }),
-    el('span', { class: 'tape tape--right tape--sky', 'aria-hidden': 'true' }),
+    el('span', { class: 'feature-trip__paper', 'aria-hidden': 'true' }),
     el('div', { class: 'feature-trip__photo' },
       tripMedia(trip, '', 1400, true),
       el('div', { class: 'feature-trip__content' },
@@ -1260,16 +1322,12 @@ function renderFeatureTrip(box, trip) {
             el('p', { class: 'feature-trip__meta' },
               el('span', {}, icon('pin', 'icon icon--sm'), trip.destination),
               el('span', {}, icon('calendar', 'icon icon--sm'), formatDateRange(trip.startDate, trip.endDate)),
-              el('span', {}, icon('users', 'icon icon--sm'), `${trip.travelers} fő`)),
-            el('div', { class: 'feature-trip__progress' },
-              el('span', { class: 'chip chip--photo' }, icon('calendar'), `${plannedDays}/${days} nap megtervezve`),
-              el('span', { class: 'chip chip--photo' }, icon('checklist'), trip.packing.length ? `${packed}/${trip.packing.length} bepakolva` : 'Csomaglista: üres'),
-              el('span', { class: 'chip chip--photo' }, icon('wallet'), `${formatMoney(tripSpent(trip), trip.currency)} rögzítve`))),
-          el('div', { class: 'feature-trip__countdown' },
-            el('div', { class: 'feature-trip__days', text: big }),
-            el('div', { class: 'feature-trip__days-label', text: bigLabel }))))),
-    el('p', { class: 'feature-trip__caption', text: caption }),
-    postmarkEl(trip.destination.slice(0, 16), String(year), 'Itinera', 'feature-trip__postmark')));
+              el('span', {}, icon('users', 'icon icon--sm'), `${trip.travelers} fő`))),
+          el('div', { class: 'feature-trip__progress' },
+            el('span', { class: 'chip chip--photo' }, icon('calendar'), `${plannedDays}/${days} nap megtervezve`),
+            el('span', { class: 'chip chip--photo' }, icon('checklist'), trip.packing.length ? `${packed}/${trip.packing.length} bepakolva` : 'Csomaglista: üres'),
+            el('span', { class: 'chip chip--photo' }, icon('wallet'), `${formatMoney(tripSpent(trip), trip.currency)} rögzítve`))))),
+    inkStampEl(trip.destination.slice(0, 16), String(year), 'Itinera', 'feature-trip__postmark', trip.id)));
 }
 
 function renderDashStats(g, active) {
@@ -1386,6 +1444,31 @@ function renderTripForm(id, { fresh } = {}) {
   form.elements.currency.value = v.currency;
   form.elements.description.value = v.description;
   updateTripPreview(true);
+  watchTripTip();
+}
+
+/** A „Programötletek” doboz teteje a Pénznem mező tetejével egy vonalban áll (csak kétoszlopos nézetben). */
+function alignTripTip() {
+  const tip = $('.form-aside > .tip-card');
+  const field = $('#tf-currency');
+  if (!tip || !field || !field.offsetParent) return;
+  const aside = tip.parentElement;
+  const layout = aside.parentElement;
+  tip.style.marginTop = '';
+  // Egyoszlopos (mobil) nézetben a doboz az űrlap alatt van, ott nincs mihez igazítani.
+  if (getComputedStyle(layout).gridTemplateColumns.trim().split(/\s+/).length < 2) return;
+  const target = field.getBoundingClientRect().top - layout.getBoundingClientRect().top;
+  const current = tip.getBoundingClientRect().top - aside.getBoundingClientRect().top;
+  const base = parseFloat(getComputedStyle(tip).marginTop) || 0;
+  // Az oldalsáv 18 px-es térköze alá nem megyünk, így a doboz sosem ér rá az előnézetre.
+  tip.style.marginTop = `${Math.max(0, base + target - current)}px`;
+}
+function watchTripTip() {
+  if (ui.tripTipObserver || typeof ResizeObserver === 'undefined') { alignTripTip(); return; }
+  // Az űrlap vagy az előnézet méretváltozásakor (hibaüzenet, betöltött kép, ablakméret) újraigazítjuk.
+  ui.tripTipObserver = new ResizeObserver(() => alignTripTip());
+  ui.tripTipObserver.observe($('#trip-form'));
+  ui.tripTipObserver.observe($('#trip-form-preview'));
 }
 
 function updateTripPreview(force = false) {
@@ -1525,7 +1608,6 @@ function renderTripHero(trip) {
   const menuId = 'trip-menu';
   $('#td-hero').replaceChildren(el('div', { class: 'trip-hero' },
     tripMedia(trip, '', 1800, true),
-    el('span', { class: 'tape tape--left', 'aria-hidden': 'true' }),
     postmarkEl(trip.destination.slice(0, 16), String(parseDate(trip.startDate).getFullYear()), `${days} nap`, 'postmark--light trip-hero__postmark'),
     el('div', { class: 'trip-hero__content' },
       el('div', { class: 'trip-hero__top' },
@@ -1576,7 +1658,7 @@ function renderOverviewTab(trip, panel) {
         ['sparkle', 'Forrás', trip.source === 'ai' ? 'AI-útitervgenerátor' : 'Saját tervezés'],
       ].map(([ic, k, v]) => el('div', {}, el('dt', {}, icon(ic), k), el('dd', { text: v })))));
 
-  const infoItem = (ic, title, sub, tab) => el('li', { class: 'info-item' },
+  const infoItem = (ic, title, sub, tab, cls = '') => el('li', { class: `info-item ${cls}`.trim() },
     el('span', { class: 'info-item__icon' }, icon(ic)),
     el('div', {}, el('p', { class: 'info-item__title', text: title }), el('p', { class: 'info-item__sub', text: sub })),
     el('a', { class: 'link-arrow', href: `#/trip/${trip.id}/${tab}` }, 'Részletek'));
@@ -1588,20 +1670,18 @@ function renderOverviewTab(trip, panel) {
       infoItem('bed', stay ? stay.name : 'Szállás: még nincs megadva', stay ? `${formatShortDate(stay.checkIn)} → ${formatShortDate(stay.checkOut)}${stay.ref ? ` · ${stay.ref}` : ''}` : 'Add hozzá a foglalás adatait.', 'logistics'),
       infoItem(firstJourney ? (TRANSPORT_TYPES[firstJourney.type] || TRANSPORT_TYPES.flight).icon : 'plane', firstJourney ? `Odaút: ${firstJourney.from} → ${firstJourney.to}` : 'Odajutás: még nincs megadva', firstJourney ? `${formatDateTime(firstJourney.depart)}${firstJourney.ref ? ` · ${firstJourney.ref}` : ''}` : 'Repülő, vonat vagy autó adatai.', 'logistics'),
       lastJourney ? infoItem((TRANSPORT_TYPES[lastJourney.type] || TRANSPORT_TYPES.flight).icon, `Hazaút: ${lastJourney.from} → ${lastJourney.to}`, `${formatDateTime(lastJourney.depart)}${lastJourney.ref ? ` · ${lastJourney.ref}` : ''}`, 'logistics') : null,
-      infoItem('note', 'Megjegyzések', notesExcerpt, 'logistics')));
+      infoItem(trip.notes ? 'alert' : 'note', 'Fontos megjegyzések', notesExcerpt, 'logistics', trip.notes ? 'info-item--alert' : '')));
 
-  /* Következő programok */
+  /* Napi program: ugyanaz az idővonal, mint a Napi útiterv fülön, csak szerkesztőgombok nélkül */
   const showDay = status === 'ongoing' ? currentDayIndex(trip) : 1;
-  const items = sortedDayItems(trip, showDay).slice(0, 5);
+  const items = sortedDayItems(trip, showDay);
   const next = el('section', { class: 'panel' },
     el('header', { class: 'panel__head' },
       el('h2', { class: 'panel__title', text: status === 'ongoing' ? 'Mai programok' : status === 'completed' ? 'Az első nap programjai' : 'Az első nap programjai' }),
       el('a', { class: 'link-arrow', href: `#/trip/${trip.id}/itinerary` }, 'Teljes útiterv', icon('arrow-right', 'icon icon--sm'))),
     el('p', { class: 'next-day', text: dayLabel(trip, showDay) }),
     items.length
-      ? el('ul', { class: 'next-list', style: 'margin-top:10px' }, items.map((a) => el('li', { class: 'next-item' },
-        el('span', { class: 'next-item__time', text: a.time }),
-        el('div', {}, el('p', { class: 'next-item__title', text: a.title }), el('p', { class: 'next-item__sub', text: `${a.location} · ${formatDuration(a.duration)}` })))))
+      ? el('div', { style: 'margin-top:14px' }, renderTimeline(trip, showDay, 'trip', { readonly: true }))
       : el('p', { class: 'empty__text', style: 'margin-top:10px', text: 'Erre a napra még nincs program.' }));
 
   const spent = tripSpent(trip);
@@ -1626,8 +1706,8 @@ function renderOverviewTab(trip, panel) {
     el('button', { type: 'button', class: 'btn btn--ghost btn--sm', style: 'margin-top:14px', 'data-action': 'share-trip', 'data-id': trip.id }, icon('share', 'icon icon--sm'), 'Megosztás'));
 
   panel.append(el('div', { class: 'two-col' },
-    el('div', { class: 'stack' }, about, info),
-    el('div', { class: 'stack' }, next, money, companions)));
+    el('div', { class: 'stack' }, about, next),
+    el('div', { class: 'stack' }, info, money, companions)));
 }
 
 function renderItineraryTab(trip, panel) {
@@ -1683,7 +1763,7 @@ function daySection(trip, day, ctx = 'trip') {
     renderTimeline(trip, day, ctx));
 }
 
-function renderTimeline(trip, day, ctx, { compact = false } = {}) {
+function renderTimeline(trip, day, ctx, { compact = false, readonly = false } = {}) {
   const items = sortedDayItems(trip, day);
   if (!items.length) {
     return emptyState({
@@ -1692,14 +1772,14 @@ function renderTimeline(trip, day, ctx, { compact = false } = {}) {
     });
   }
   const ol = el('ol', { class: `timeline${compact ? ' timeline--compact' : ''}`, 'aria-label': `${day}. nap programjai` });
-  items.forEach((a, i) => ol.append(timelineItem(trip, a, i, items.length, ctx)));
+  items.forEach((a, i) => ol.append(timelineItem(trip, a, i, items.length, ctx, readonly)));
   return ol;
 }
 
-function timelineItem(trip, a, index, count, ctx) {
+function timelineItem(trip, a, index, count, ctx, readonly = false) {
   const cat = ACTIVITY_CATEGORIES[a.category] || ACTIVITY_CATEGORIES.sight;
   const base = { 'data-ctx': ctx, 'data-trip': trip.id, 'data-id': a.id };
-  return el('li', {
+  return el('li', readonly ? { class: 'tl-item' } : {
     class: `tl-item${ui.highlightId === a.id ? ' is-highlight' : ''}`, draggable: 'true',
     'data-drag-id': a.id, 'data-ctx': ctx, 'data-trip': trip.id, 'data-day': a.day,
   },
@@ -1710,7 +1790,7 @@ function timelineItem(trip, a, index, count, ctx) {
   el('div', { class: 'tl-card' },
     el('div', { class: 'tl-card__head' },
       el('p', { class: 'tl-card__title', text: a.title }),
-      el('div', { class: 'tl-card__actions' },
+      readonly ? null : el('div', { class: 'tl-card__actions' },
         el('span', { class: 'icon-btn icon-btn--sm tl-card__grip', 'aria-hidden': 'true', title: 'Húzd az áthelyezéshez' }, icon('grip')),
         el('button', { type: 'button', class: 'icon-btn icon-btn--sm', 'data-action': 'act-up', ...base, disabled: index === 0, 'aria-label': `${a.title} feljebb mozgatása` }, icon('chevron-up')),
         el('button', { type: 'button', class: 'icon-btn icon-btn--sm', 'data-action': 'act-down', ...base, disabled: index === count - 1, 'aria-label': `${a.title} lejjebb mozgatása` }, icon('chevron-down')),
@@ -1721,7 +1801,7 @@ function timelineItem(trip, a, index, count, ctx) {
       el('span', {}, icon('clock'), formatDuration(a.duration)),
       a.cost > 0 ? el('span', {}, icon('wallet'), formatMoney(a.cost, trip.currency)) : null,
       catChip(a.category)),
-    a.note ? el('p', { class: 'tl-card__note' }, icon('note'), a.note) : null));
+    a.note ? el('p', { class: 'note-alert tl-card__note' }, icon('alert'), a.note) : null));
 }
 
 function afterTimelineRender() {
@@ -1846,21 +1926,37 @@ function renderLogisticsTab(trip, panel) {
   const localPanel = el('section', { class: 'panel' }, head('Helyi közlekedés', 'transport-add-local', 'Helyi közlekedés'),
     locals.length ? el('div', { class: 'item-list' }, locals.map((t) => ticketCard(trip, t)))
       : emptyState({ iconName: 'bus', title: 'Nincs helyi közlekedés rögzítve', text: 'Bérletek, transzferek, autóbérlés.', compact: true }));
-  const notes = el('section', { class: 'panel panel--wide notes-area' },
-    el('header', { class: 'panel__head' }, el('h2', { class: 'panel__title', text: 'Fontos megjegyzések' })),
+  const notes = el('section', { class: 'panel panel--alert notes-area' },
+    el('header', { class: 'panel__head' }, el('h2', { class: 'panel__title' }, icon('alert'), 'Fontos megjegyzések')),
     el('label', { class: 'visually-hidden', for: 'trip-notes', text: 'Fontos megjegyzések' }),
     el('textarea', { id: 'trip-notes', rows: '5', maxlength: '1200', placeholder: 'Nyitvatartások, öltözködési szabályok, vészhelyzeti számok…' }),
     el('div', { class: 'button-row' }, el('button', { type: 'button', class: 'btn btn--primary btn--sm', 'data-action': 'save-notes', 'data-trip': trip.id }, 'Megjegyzések mentése')));
   $('textarea', notes).value = trip.notes || '';
 
-  panel.append(el('div', { class: 'logistics-grid' }, stayPanel, journeyPanel, localPanel, notes));
+  // Ha valamelyik közlekedési oszlopban 2-nél több tétel van, a jegyzetek a rövidebb oszlop alá kerülnek,
+  // különben teljes szélességben az utolsó sorba.
+  const journeyCol = el('div', { class: 'stack' }, journeyPanel);
+  const localCol = el('div', { class: 'stack' }, localPanel);
+  const notesInColumn = Math.max(journeys.length, locals.length) > 2;
+  if (notesInColumn) (journeys.length <= locals.length ? journeyCol : localCol).append(notes);
+  panel.append(el('div', { class: 'logistics-grid' },
+    stayPanel,
+    el('div', { class: 'logistics-grid__cols' }, journeyCol, localCol),
+    notesInColumn ? null : notes));
+}
+
+/* Illusztrációs szállásfotók; a szállás azonosítója alapján mindig ugyanazt kapja */
+const STAY_IMAGES = ['1631049307264-da0ec9d70304', '1590490360182-c33d57733427', '1582719478250-c89cae4dc85b', '1611892440504-42a792e24d32', '1618773928121-c32242e63f39'];
+function stayImage(s) {
+  const sum = [...String(s.id)].reduce((h, ch) => h + ch.charCodeAt(0), 0);
+  return STAY_IMAGES[sum % STAY_IMAGES.length];
 }
 
 function stayCard(trip, s) {
   const nights = parseDate(s.checkIn) && parseDate(s.checkOut) ? diffDays(parseDate(s.checkIn), parseDate(s.checkOut)) : 0;
   return el('article', { class: 'stay-card' },
-    el('span', { class: 'stay-card__icon' }, icon('bed')),
-    el('div', {},
+    mediaEl({ imgId: stayImage(s), label: s.name, alt: `${s.name}: szobafotó (illusztráció)` }, 'stay-card__media', 900),
+    el('div', { class: 'stay-card__body' },
       el('p', { class: 'stay-card__name', text: s.name }),
       s.address ? el('p', { class: 'stay-card__address' }, icon('pin'), s.address) : null,
       el('p', { class: 'stay-card__dates' }, formatShortDate(s.checkIn), icon('arrow-right'), formatShortDate(s.checkOut), el('span', { class: 'chip', text: `${nights} éj` })),
@@ -2975,16 +3071,17 @@ function renderGenResult() {
         el('span', { class: 'chip' }, icon('users'), `${t.travelers} fő`),
         el('span', { class: 'chip' }, icon(TRAVEL_STYLES[plan.input.style].icon), TRAVEL_STYLES[plan.input.style].label),
         el('span', { class: 'chip' }, icon('clock'), PACES[plan.input.pace].label),
-        plan.input.interests.map((i) => el('span', { class: 'chip chip--outline', text: INTERESTS[i] }))),
+        plan.input.interests.map((i) => el('span', { class: interestChipClass(i), text: INTERESTS[i] }))),
       el('div', { class: 'field', style: 'margin-top:6px' }, el('label', { for: 'gen-trip-name', text: 'Mentés ezen a néven' }), nameInput),
       el('div', { class: 'gen-plan__actions' },
         el('button', { type: 'button', class: 'btn btn--primary', 'data-action': 'gen-save' }, icon('check', 'icon icon--sm'), 'Mentés utazásként'),
         el('button', { type: 'button', class: 'btn btn--ghost', 'data-action': 'gen-regenerate' }, icon('refresh', 'icon icon--sm'), 'Újragenerálás'),
         el('button', { type: 'button', class: 'btn btn--ghost', 'data-action': 'gen-discard' }, 'Elvetés'))),
-    el('section', { class: 'gen-plan__section' },
-      el('div', { class: 'notice notice--ai' }, icon('info'),
-        el('div', {}, el('strong', { text: 'Szimulált eredmény' }),
-          el('span', { text: 'A prototípusban nem fut valódi nyelvi modell: az Itinera előre elkészített mintákból válogatott az úti cél, a stílus, az érdeklődési körök és a tempó alapján. A végleges rendszerben itt egy LLM strukturált (JSON) válasza jelenik meg.' })))),
+    el('section', { class: 'gen-plan__section gen-plan__section--notice' },
+      el('div', { class: 'prompt-samples gen-plan__notice' },
+        el('div', { class: 'prompt-samples__head' },
+          el('p', { class: 'prompt-samples__title' }, icon('info', 'icon icon--sm'), 'Szimulált eredmény'),
+          el('p', { class: 'field-help', text: 'A prototípusban nem fut valódi nyelvi modell: az Itinera előre elkészített mintákból válogatott az úti cél, a stílus, az érdeklődési körök és a tempó alapján. A végleges rendszerben itt egy LLM strukturált (JSON) válasza jelenik meg.' })))),
     el('section', { class: 'gen-plan__section' },
       el('h3', { class: 'section-title', style: 'margin-bottom:12px', text: 'Becsült költségek' }),
       el('div', { class: 'estimate' },
@@ -3010,6 +3107,33 @@ function renderGenResult() {
         el('p', { text: 'Ilyen formátumban érkezik a modell válasza, amelyet az alkalmazás a saját adatmodelljébe illeszt.' }),
         el('pre', { text: JSON.stringify(planToJson(plan), null, 2) })))));
   afterTimelineRender();
+  watchGenNotice();
+}
+
+/** A „Szimulált eredmény” szakasz alsó szaggatott vonala az űrlap „Az utazás adatai” elválasztójával egy vonalban áll (csak kétoszlopos nézetben). */
+function alignGenNotice() {
+  const section = $('#gen-result .gen-plan__section--notice');
+  const divider = $('#gen-form .gen-form__divider');
+  if (!section || !divider || !divider.offsetParent) return;
+  section.style.paddingTop = section.style.paddingBottom = divider.style.marginTop = '';
+  if (getComputedStyle($('.gen-layout')).gridTemplateColumns.trim().split(/\s+/).length < 2) return;
+  const d = divider.getBoundingClientRect();
+  const target = d.top + d.height / 2 - section.getBoundingClientRect().top;
+  // A doboz körüli függőleges térközt állítjuk (felül-alul egyformán, legalább 16 px).
+  // Ha így sem fér el, az elválasztó csúszik lejjebb a vonalig.
+  const border = parseFloat(getComputedStyle(section).borderBottomWidth) || 0;
+  const pad = Math.max(16, (target - border - section.firstElementChild.offsetHeight) / 2);
+  section.style.paddingTop = section.style.paddingBottom = `${pad}px`;
+  const overflow = section.getBoundingClientRect().bottom - border / 2 - target - section.getBoundingClientRect().top;
+  if (overflow > 0.5) divider.style.marginTop = `${(parseFloat(getComputedStyle(divider).marginTop) || 0) + overflow}px`;
+}
+function watchGenNotice() {
+  alignGenNotice();
+  if (ui.genNoticeObserver || typeof ResizeObserver === 'undefined') return;
+  // Az űrlap méretváltozásakor (felismert adatok doboza, hibaüzenet, ablakméret) újraigazítjuk.
+  ui.genNoticeObserver = new ResizeObserver(() => alignGenNotice());
+  ui.genNoticeObserver.observe($('#gen-form'));
+  ui.genNoticeObserver.observe($('#gen-result'));
 }
 
 function planToJson(plan) {
@@ -3025,11 +3149,13 @@ function planToJson(plan) {
   };
 }
 
-function renderGenLoading(stepIndex) {
+function renderGenLoading(stepIndex, stepMs) {
   const steps = ['Az igények értelmezése', 'Látnivalók és éttermek válogatása', 'A napi ritmus összeállítása', 'Költségek becslése'];
   const pathD = 'M10 100 C 90 20, 170 120, 250 60 S 390 10, 470 40';
   const plane = svgEl('use', { href: '#d-plane', x: -22, y: -22, width: 44, height: 44 });
-  const motion = svgEl('animateMotion', { dur: '2.6s', repeatCount: 'indefinite', rotate: 'auto', path: pathD });
+  // Minden lépés egy negyeddel viszi előrébb a repülőt az útvonalon (az előző lépés végéről indul).
+  const from = stepIndex / steps.length, to = (stepIndex + 1) / steps.length;
+  const motion = svgEl('animateMotion', { dur: `${stepMs}ms`, fill: 'freeze', calcMode: 'linear', keyPoints: `${from};${to}`, keyTimes: '0;1', rotate: 'auto', path: pathD });
   const planeGroup = svgEl('g', { class: 'doodle' }, plane, motion);
   $('#gen-result').replaceChildren(el('div', { class: 'gen-loading', role: 'status' },
     svgEl('svg', { class: 'gen-loading__flight', viewBox: '0 0 480 120', 'aria-hidden': 'true' },
@@ -3049,7 +3175,7 @@ async function runGeneration(input, quick = false) {
   const btn = $('#gen-submit');
   setLoading(btn, true);
   const stepMs = prefersReducedMotion() ? 200 : quick ? 320 : 650;
-  for (let i = 0; i < 4; i++) { renderGenLoading(i); await sleep(stepMs); }
+  for (let i = 0; i < 4; i++) { renderGenLoading(i, stepMs); await sleep(stepMs); }
   ui.genDraft = generateItinerary(input, ui.genSeed++);
   ui.genLoading = false;
   setLoading(btn, false);

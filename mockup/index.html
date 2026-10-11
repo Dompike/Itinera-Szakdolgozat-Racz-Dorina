@@ -7,7 +7,7 @@
   <meta name="description" content="Itinera – AI-támogatott utazástervező webalkalmazás interaktív prototípusa.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..900,0..100,0..1&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -575,19 +575,27 @@
             <div class="field">
               <label for="gen-prompt" class="label-strong">Írd le saját szavaiddal</label>
               <textarea id="gen-prompt" name="prompt" rows="4" maxlength="600">Tervezz nekem egy ötnapos római utazást két főre, közepes költségkerettel. Szeretjük a történelmet, a hangulatos éttermeket és a kevésbé turistás helyeket.</textarea>
-              <div class="prompt-examples" aria-label="Példák">
-                <span class="prompt-examples__label">Példák:</span>
+              <div class="prompt-autofill">
+                <button type="button" class="btn btn--secondary btn--sm" data-action="parse-prompt"><svg class="icon icon--sm"><use href="#i-sliders"/></svg>Mezők kitöltése a leírásból</button>
+                <span class="field-help">A szövegben felismert adatokat (úti cél, időtartam, létszám, keret) átvezeti az alábbi mezőkbe.</span>
+              </div>
+              <div class="parsed" id="gen-parsed" hidden></div>
+            </div>
+
+            <div class="prompt-samples" role="group" aria-labelledby="gen-samples-title">
+              <div class="prompt-samples__head">
+                <p class="prompt-samples__title" id="gen-samples-title"><svg class="icon icon--sm"><use href="#i-sparkle"/></svg>Nincs ötleted? Tölts be egy mintát</p>
+                <p class="field-help">A minta lecseréli a fenti leírást, és kitölti vele a mezőket is.</p>
+              </div>
+              <div class="prompt-samples__chips">
                 <button type="button" class="chip chip--button" data-action="use-example" data-example="Romantikus, négynapos párizsi hétvége kettesben júniusban. Szeretjük a múzeumokat és a jó bisztrókat, a tempó legyen laza.">Romantikus Párizs</button>
                 <button type="button" class="chip chip--button" data-action="use-example" data-example="Hatnapos gasztrotúra Barcelonában négy főre augusztusban. Tapas, piacok, egy kis tengerpart és éjszakai élet is férjen bele.">Gasztro Barcelona</button>
                 <button type="button" class="chip chip--button" data-action="use-example" data-example="Aktív, ötnapos kirándulás a svájci Alpokba három főre. Túrázás, kilátópontok, intenzív tempó, magasabb költségkerettel.">Aktív Alpok</button>
                 <button type="button" class="chip chip--button" data-action="use-example" data-example="Olcsó, négynapos lisszaboni utazás egyedül tavasszal. Rejtett helyek, fotózás és helyi ételek érdekelnek.">Lisszabon kevésből</button>
               </div>
-              <div class="button-row button-row--tight">
-                <button type="button" class="btn btn--secondary btn--sm" data-action="parse-prompt"><svg class="icon icon--sm"><use href="#i-sliders"/></svg>Adatok kinyerése a szövegből</button>
-                <span class="field-help">A felismert adatok kitöltik az alábbi mezőket.</span>
-              </div>
-              <div class="parsed" id="gen-parsed" hidden></div>
             </div>
+
+            <p class="divider gen-form__divider">Az utazás adatai</p>
 
             <div class="form-grid">
               <div class="field field--full">
@@ -695,13 +703,19 @@
           </div>
           <svg class="doodle view-head__doodle view-head__doodle--heart" aria-hidden="true"><use href="#d-heart"/></svg>
         </header>
-        <section class="fav-trips" id="fav-trips-section" aria-labelledby="fav-trips-title">
+        <div class="trail-divider trail-divider--pin" aria-hidden="true">
+          <span class="trail-divider__art"><svg class="doodle trail-divider__doodle"><use href="#d-pin"/></svg><svg class="doodle trail-divider__star"><use href="#d-heart"/></svg></span>
+        </div>
+        <section class="fav-section" aria-labelledby="fav-dest-title">
+          <h2 class="section-title" id="fav-dest-title">Bakancslista</h2>
+          <div class="inspo-grid" id="fav-destinations"></div>
+        </section>
+        <div class="trail-divider" aria-hidden="true">
+          <span class="trail-divider__art"><svg class="doodle trail-divider__doodle"><use href="#d-plane"/></svg><svg class="doodle trail-divider__star"><use href="#d-star"/></svg></span>
+        </div>
+        <section class="fav-section fav-trips" id="fav-trips-section" aria-labelledby="fav-trips-title">
           <h2 class="section-title" id="fav-trips-title">Kedvenc utazásaim</h2>
           <div class="trip-grid trip-grid--compact" id="fav-trips"></div>
-        </section>
-        <section aria-labelledby="fav-dest-title">
-          <h2 class="section-title" id="fav-dest-title">Úti célok</h2>
-          <div class="inspo-grid" id="fav-destinations"></div>
         </section>
       </section>
 
