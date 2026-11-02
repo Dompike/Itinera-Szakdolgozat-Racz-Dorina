@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+/*
+ * Tailwind-téma: a mockup színei és betűtípusai. Az itt megadott értékekből
+ * a Tailwind osztályokat generál, pl. --color-primary → bg-primary, text-primary.
+ */
+@theme {
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+
+  --color-paper: #f3eadb;
+  --color-surface: #fbf6ec;
+  --color-ink: #2b221d;
+  --color-ink-2: #5a4a3f;
+  --color-muted: #877565;
+  --color-line: #e2d3bb;
+
+  --color-primary: #1f5a55;
+  --color-primary-hover: #286b65;
+  --color-primary-tint: #dae7e1;
+  --color-accent: #c9553b;
+  --color-mustard: #e2a63b;
+
+  --color-success: #3c7a4d;
+  --color-success-tint: #deebdd;
+  --color-danger: #b6422e;
+  --color-danger-tint: #f6dcd4;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}

@@ -1,0 +1,31 @@
+import express from 'express';
+import { errorHandler } from './middleware/error-handler.ts';
+import { authRouter } from './routes/auth.ts';
+import { healthRouter } from './routes/health.ts';
+import { tripsRouter } from './routes/trips.ts';
+
+/**
+ * Az Express-alkalmazás összeállítása. Külön fájlban van a szerver
+ * indításától (server.ts), így a tesztek elindítás nélkül is használhatják.
+ */
+export function createApp() {
+  const app = express();
+
+  // A kérés JSON-törzsének beolvasása → req.body
+  app.use(express.json({ limit: '1mb' }));
+
+  // Útvonalak: minden REST-végpont a /api előtag alatt van
+  app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
+  app.use('/api/trips', tripsRouter);
+
+  // Ismeretlen /api útvonal → 404
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Nincs ilyen végpont.' });
+  });
+
+  // A hibakezelő mindig az utolsó
+  app.use(errorHandler);
+
+  return app;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "itinera-adatbazis-teszt",
+  "private": true,
+  "type": "module",
+  "description": "Az adatbázisséma ellenőrzése beágyazott PostgreSQL-lel (PGlite), szerver telepítése nélkül.",
+  "scripts": {
+    "test": "node schema.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.14"
+  }
+}
