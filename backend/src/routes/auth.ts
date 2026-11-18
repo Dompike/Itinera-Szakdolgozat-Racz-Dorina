@@ -15,7 +15,8 @@ const BCRYPT_ROUNDS = 12;
 
 // A kliensnek visszaadott felhasználói adatok (a jelszó-hash soha nem kerül ki!)
 const USER_COLUMNS = `
-  id, email, full_name AS "fullName", home_city AS "homeCity",
+  id, email, first_name AS "firstName", last_name AS "lastName",
+  full_name AS "fullName", home_city AS "homeCity",
   default_currency AS "defaultCurrency", travel_style AS "travelStyle",
   pace, theme, created_at AS "createdAt"`;
 
@@ -24,7 +25,8 @@ const USER_COLUMNS = `
 // hibakezelő 400-as válasszá alakít.
 
 const registerSchema = z.object({
-  fullName: z.string().trim().min(1, 'Add meg a neved.').max(60),
+  firstName: z.string().trim().min(1, 'Add meg a keresztneved.').max(30),
+  lastName: z.string().trim().min(1, 'Add meg a vezetékneved.').max(30),
   email: z.email('Érvénytelen e-mail-cím.').trim().toLowerCase(),
   password: z.string().min(8, 'A jelszó legalább 8 karakter legyen.').max(72),
   acceptTerms: z.literal(true, { error: 'Az adatkezelési feltételek elfogadása kötelező.' }),
@@ -42,6 +44,23 @@ const resetConfirmSchema = z.object({
   token: z.string().min(32),
   password: z.string().min(8, 'A jelszó legalább 8 karakter legyen.').max(72),
 });
+const updateProfileSchema = z.object({
+  firstName: z.string().trim().min(1, 'Add meg a keresztneved.').max(30),
+  lastName: z.string().trim().min(1, 'Add meg a vezetékneved.').max(30),
+  email: z.email('Érvénytelen e-mail-cím.').trim().toLowerCase(),
+  homeCity: z.string().trim().max(40).nullable().optional(),
+  defaultCurrency: z.enum(['HUF', 'EUR', 'USD', 'GBP', 'CHF']).optional(),
+  travelStyle: z.enum(['relax', 'culture', 'food', 'adventure', 'romantic']).nullable().optional(),
+  pace: z.enum(['relaxed', 'balanced', 'intense']).nullable().optional(),
+  theme: z.enum(['system', 'light', 'dark']).optional(),
+}).strict();
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Add meg a jelenlegi jelszavad.'),
+  newPassword: z.string().min(8, 'Az új jelszó legalább 8 karakter legyen.').max(72),
+}).strict();
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Add meg a jelszavad a fiók törléséhez.'),
+}).strict();
 const REFRESH_COOKIE = 'itinera_refresh';
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const refreshExpiry = (rememberMe: boolean) => {
@@ -77,13 +96,14 @@ async function issueRefreshToken(userId: string, rememberMe: boolean, res: Respo
 authRouter.post('/register', async (req, res) => {
   const input = parseBody(registerSchema, req.body);
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  const fullName = `${input.lastName} ${input.firstName}`;
 
   try {
     const { rows } = await pool.query(
-      `INSERT INTO users (email, password_hash, full_name, terms_accepted_at)
-       VALUES ($1, $2, $3, now())
+      `INSERT INTO users (email, password_hash, first_name, last_name, full_name, terms_accepted_at)
+       VALUES ($1, $2, $3, $4, $5, now())
        RETURNING ${USER_COLUMNS}`,
-      [input.email, passwordHash, input.fullName],
+      [input.email, passwordHash, input.firstName, input.lastName, fullName],
     );
     const user = rows[0];
     await issueRefreshToken(user.id, true, res);
@@ -200,4 +220,61 @@ authRouter.get('/me', requireAuth, async (_req, res) => {
   const { rows } = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [currentUserId(res)]);
   if (!rows[0]) throw new HttpError(404, 'A felhasználó nem található.');
   res.json({ user: rows[0] });
+});
+
+// PATCH /api/auth/me – a profiladatok frissítése
+authRouter.patch('/me', requireAuth, async (req, res) => {
+  const input = parseBody(updateProfileSchema, req.body);
+  const userId = currentUserId(res);
+  const fullName = `${input.lastName} ${input.firstName}`;
+  try {
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET first_name = $1, last_name = $2, full_name = $3, email = $4,
+           home_city = $5,
+           default_currency = COALESCE($6, default_currency),
+           travel_style = $7, pace = $8, theme = COALESCE($9, theme),
+           updated_at = now()
+       WHERE id = $10
+       RETURNING ${USER_COLUMNS}`,
+      [input.firstName, input.lastName, fullName, input.email, input.homeCity,
+       input.defaultCurrency, input.travelStyle, input.pace, input.theme, userId],
+    );
+    if (!rows[0]) throw new HttpError(404, 'A felhasználó nem található.');
+    res.json({ user: rows[0] });
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === '23505') {
+      throw new HttpError(409, 'Ezzel az e-mail-címmel már van regisztrált fiók.');
+    }
+    throw err;
+  }
+});
+
+// POST /api/auth/password/change – meglévő jelszó ellenőrzése után csere
+authRouter.post('/password/change', requireAuth, async (req, res) => {
+  const input = parseBody(changePasswordSchema, req.body);
+  const userId = currentUserId(res);
+  const { rows } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+  if (!rows[0]) throw new HttpError(404, 'A felhasználó nem található.');
+  if (!(await bcrypt.compare(input.currentPassword, rows[0].password_hash))) {
+    throw new HttpError(400, 'A jelenlegi jelszó nem megfelelő.');
+  }
+  await pool.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2',
+    [await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS), userId]);
+  await pool.query('UPDATE refresh_tokens SET revoked_at = now(), last_used_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+  res.json({ message: 'A jelszavad sikeresen módosult.' });
+});
+
+// DELETE /api/auth/me – fiók törlése jelszó ellenőrzéssel
+authRouter.delete('/me', requireAuth, async (req, res) => {
+  const input = parseBody(deleteAccountSchema, req.body);
+  const userId = currentUserId(res);
+  const { rows } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+  if (!rows[0]) throw new HttpError(404, 'A felhasználó nem található.');
+  if (!(await bcrypt.compare(input.password, rows[0].password_hash))) {
+    throw new HttpError(400, 'A jelszó nem megfelelő.');
+  }
+  await pool.query('DELETE FROM users WHERE id = $1', [userId]);
+  clearRefreshCookie(res);
+  res.status(204).end();
 });

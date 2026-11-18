@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { pool } from '../src/db.ts';
 
-const SQL_FILES = ['01_schema.sql', '02_torzsadatok.sql'];
+const SQL_FILES = ['01_schema.sql', '02_torzsadatok.sql', '03_nevek_migracio.sql'];
 const sqlDir = new URL('../../adatbazis/', import.meta.url);
 const reset = process.argv.includes('--reset');
 
@@ -18,7 +18,9 @@ try {
   } else {
     const { rows } = await pool.query(`SELECT to_regclass('public.users') IS NOT NULL AS exists`);
     if (rows[0].exists) {
-      console.log('Az adatbázis már tartalmazza a sémát. Újratöltéshez: npm run db:reset');
+      console.log('Az adatbázis már létezik. Kereszt- és vezetéknév migráció ellenőrzése…');
+      await pool.query(await readFile(new URL('03_nevek_migracio.sql', sqlDir), 'utf8'));
+      console.log('A séma aktuális.');
       process.exit(0);
     }
   }

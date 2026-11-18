@@ -8,6 +8,7 @@
 | --- | --- |
 | [01_schema.sql](01_schema.sql) | Táblák, megszorítások, indexek, triggerek, nézetek |
 | [02_torzsadatok.sql](02_torzsadatok.sql) | Kódlisták (pénznemek, kategóriák, típusok stb.) |
+| [03_nevek_migracio.sql](03_nevek_migracio.sql) | Meglévő felhasználókhoz a keresztnév és vezetéknév oszlopainak, valamint a refresh-token táblának biztonságos pótlása |
 | [teszt/](teszt/) | Automatikus sématesztek beágyazott PostgreSQL-lel (PGlite) |
 | *03_mintaadatok.sql* | *később: a mockup mintautazásai (Róma, Párizs, Barcelona…)* |
 
@@ -73,6 +74,8 @@ erDiagram
         uuid id PK
         varchar email UK
         varchar password_hash
+        varchar first_name
+        varchar last_name
         varchar full_name
         char default_currency FK
         varchar travel_style FK

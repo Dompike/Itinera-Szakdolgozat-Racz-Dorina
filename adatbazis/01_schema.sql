@@ -97,6 +97,8 @@ CREATE TABLE users (
   id                 uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
   email              varchar(254) NOT NULL,
   password_hash      varchar(255) NOT NULL,          -- bcrypt / argon2 kimenet, soha nem nyers jelszó
+  first_name         varchar(30),
+  last_name          varchar(30),
   full_name          varchar(60)  NOT NULL,
   home_city          varchar(40),
   default_currency   char(3)      NOT NULL DEFAULT 'HUF' REFERENCES currencies (code),

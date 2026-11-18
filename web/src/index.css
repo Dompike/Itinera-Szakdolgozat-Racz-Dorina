@@ -165,6 +165,16 @@
   --topbar-h: 66px;
   --content-max: 1340px;
   --gutter: 36px;
+  .landing { padding: 20px 16px 36px; }
+  .landing__nav { align-items: flex-start; }
+  .landing__nav .brand__slogan { display: none; }
+  .landing__nav-actions .btn { padding-inline: 9px; font-size: 12px; }
+  .landing__hero { min-height: 0; margin-top: 54px; grid-template-columns: 1fr; gap: 42px; }
+  .landing__title { font-size: clamp(44px, 14vw, 68px); }
+  .landing__hero-art { min-height: 320px; }
+  .landing__features { grid-template-columns: 1fr; }
+  .auth-required__card { padding: 44px 24px 30px; }
+  .auth-required__card .button-row { flex-direction: column; align-items: stretch; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1289,11 +1299,72 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 }
 .auth-form__lead { color: var(--ink-2); margin-top: 8px; }
 .auth-form__switch { text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+.auth-name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.auth-name-grid .auth-name-input {
+  width: 100%;
+  height: 44px;
+  min-width: 0;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--polaroid);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 1;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.auth-name-grid .auth-name-input::placeholder {
+  color: var(--muted);
+  opacity: .85;
+}
+.auth-name-grid .auth-name-input:hover { border-color: var(--muted); }
+.auth-name-grid .auth-name-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
 .auth-demo { align-items: center; }
 .auth-demo > div { flex: 1; min-width: 0; }
 .auth-demo span { display: block; font-size: 13px; }
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1.5px dashed var(--line-strong); }
+
+/* ---------- Nyilvános kezdőoldal ---------- */
+.landing {
+  min-height: 100vh;
+  padding: 28px clamp(20px, 5vw, 76px) 56px;
+  background:
+    radial-gradient(circle at 82% 18%, var(--mustard-tint), transparent 28%),
+    var(--paper-deep);
+}
+.landing__nav { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.landing__nav .brand__slogan { color: var(--muted); }
+.landing__nav-actions { display: flex; gap: 10px; align-items: center; }
+.landing__hero { max-width: 1240px; min-height: 590px; margin: 24px auto 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, .85fr); align-items: center; gap: clamp(30px, 7vw, 100px); }
+.landing__hero-copy { max-width: 670px; }
+.landing__title { max-width: 11ch; margin: 14px 0 20px; font-family: var(--font-display); font-size: clamp(48px, 7vw, 86px); line-height: .96; letter-spacing: -.04em; font-weight: 650; }
+.landing__hero-copy .lead { max-width: 54ch; color: var(--ink-2); }
+.landing__hint { margin-top: 14px; color: var(--muted); font-size: var(--fs-sm); }
+.landing__hero-art { position: relative; min-height: 440px; border: 2px dashed var(--line-strong); border-radius: 42% 58% 45% 55% / 45% 40% 60% 55%; background: var(--surface); transform: rotate(2deg); box-shadow: var(--sticker-lg); overflow: hidden; }
+.landing__postcard { position: absolute; inset: 20% 14%; display: grid; place-content: center; gap: 6px; padding: 30px; text-align: center; border: 1.5px solid var(--edge); background: var(--mustard-tint); transform: rotate(-8deg); box-shadow: var(--sticker); }
+.landing__postcard span { font-family: var(--font-hand); color: var(--accent); font-size: 24px; }
+.landing__postcard strong { font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); line-height: .95; }
+.landing__postcard small { margin-top: 18px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+.landing__route { position: absolute; left: 3%; bottom: 12%; width: 70%; }
+.landing__plane { position: absolute; right: 12%; top: 12%; width: 70px; transform: rotate(-15deg); }
+.landing__sun { position: absolute; right: 9%; bottom: 10%; width: 64px; }
+.landing__features { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.landing__features article { padding: 26px; border: 1.5px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sticker-sm); }
+.landing__features .icon { width: 28px; height: 28px; color: var(--accent); margin-bottom: 14px; }
+.landing__features h2 { font-family: var(--font-display); font-size: 22px; }
+.landing__features p { color: var(--muted); margin-top: 8px; }
+.auth-required { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--paper-deep); }
+.auth-required__card { position: relative; max-width: 560px; padding: 52px 44px 42px; text-align: center; border: 1.5px solid var(--edge); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--sticker-lg); }
+.auth-required__card h1 { margin: 12px auto; font-family: var(--font-display); font-size: clamp(34px, 5vw, 52px); line-height: 1; }
+.auth-required__card p:not(.eyebrow) { color: var(--ink-2); }
+.auth-required__card .button-row { justify-content: center; margin: 24px 0 18px; }
+.auth-required__art { position: absolute; right: 26px; top: 22px; width: 58px; transform: rotate(-15deg); }
 
 /* ---------- 10. Alkalmazás-keret ---------- */
 .app {
@@ -2595,6 +2666,12 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .trail-divider--pin .trail-divider__doodle { width: 36px; height: 50px; margin-left: 6px; transform: rotate(6deg); }
 .trail-divider--pin .trail-divider__star { right: -14px; top: -4px; width: 24px; height: 22px; transform: rotate(-12deg); }
 .profile-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 26px; align-items: start; }
+.profile-layout { grid-template-columns: minmax(0, 1fr) 420px; }
+.profile-layout__side { display: grid; gap: 22px; }
+.profile-form { display: grid; gap: 18px; padding: 22px; }
+.profile-form .panel__head { margin: -22px -22px 0; padding: 18px 22px; }
+.profile-form--danger { border-color: var(--danger); }
+.profile-danger-text { color: var(--ink-2); font-size: var(--fs-sm); }
 .profile-card { display: grid; justify-items: center; text-align: center; gap: 6px; position: sticky; top: calc(var(--topbar-h) + 24px); overflow: hidden; }
 .profile-card::before {
   content: "";
@@ -2814,6 +2891,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 }
 
 @media (max-width: 720px) {
+  .auth-name-grid { grid-template-columns: 1fr; }
   :root { --gutter: 16px; --topbar-h: 60px; }
   .content { padding: 22px var(--gutter) calc(100px + env(safe-area-inset-bottom, 0px)); }
   .view { gap: 24px; }

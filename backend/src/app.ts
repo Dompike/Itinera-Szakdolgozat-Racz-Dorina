@@ -5,6 +5,7 @@ import { requestContext } from './middleware/request-context.ts';
 import { authRouter } from './routes/auth.ts';
 import { healthRouter } from './routes/health.ts';
 import { tripsRouter } from './routes/trips.ts';
+import { destinationsRouter } from './routes/destinations.ts';
 
 /**
  * Az Express-alkalmazás összeállítása. Külön fájlban van a szerver
@@ -23,6 +24,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/trips', tripsRouter);
+  app.use('/api/destinations', destinationsRouter);
 
   // Ismeretlen /api útvonal → 404
   app.use('/api', (_req, res) => {

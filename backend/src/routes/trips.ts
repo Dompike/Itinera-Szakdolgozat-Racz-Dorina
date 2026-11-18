@@ -17,6 +17,7 @@ tripsRouter.get('/', async (_req, res) => {
             o.name,
             o.destination_name AS "destinationName",
             o.country,
+            d.image_ref        AS "imageRef",
             o.trip_type        AS "tripType",
             o.start_date       AS "startDate",
             o.end_date         AS "endDate",
@@ -26,10 +27,21 @@ tripsRouter.get('/', async (_req, res) => {
             o.budget,
             o.currency,
             o.total_spent      AS "totalSpent",
+            o.budget * COALESCE((
+              SELECT er.rate_to_huf FROM exchange_rates er
+               WHERE er.currency_code = o.currency
+               ORDER BY er.valid_from DESC LIMIT 1
+            ), 1)                AS "budgetHuf",
+            o.total_spent * COALESCE((
+              SELECT er.rate_to_huf FROM exchange_rates er
+               WHERE er.currency_code = o.currency
+               ORDER BY er.valid_from DESC LIMIT 1
+            ), 1)                AS "totalSpentHuf",
             o.source,
             a.role
        FROM user_trip_access a
        JOIN trip_overview o ON o.id = a.trip_id
+       LEFT JOIN destinations d ON d.id = o.destination_id
       WHERE a.user_id = $1
       ORDER BY o.start_date`,
     [currentUserId(res)],

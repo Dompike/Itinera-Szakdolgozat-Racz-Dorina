@@ -63,14 +63,20 @@ Egy kérés útja, például `GET /api/trips`:
 | Metódus | Útvonal | Bejelentkezés kell? | Leírás |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | nem | Fut-e a szerver, és eléri-e az adatbázist |
-| `POST` | `/api/auth/register` | nem | Regisztráció: `{ fullName, email, password, acceptTerms }` → `{ token, user }` |
+| `POST` | `/api/auth/register` | nem | Regisztráció: `{ firstName, lastName, email, password, acceptTerms }` → `{ token, user }` |
 | `POST` | `/api/auth/login` | nem | Bejelentkezés: `{ email, password, rememberMe }` → `{ token, user }`; a refresh token HttpOnly cookie-ba kerül |
 | `POST` | `/api/auth/refresh` | nem | Refresh cookie cseréje új access tokenre |
 | `POST` | `/api/auth/logout` | nem | Refresh token visszavonása és cookie törlése |
 | `POST` | `/api/auth/password-reset/request` | nem | Jelszó-visszaállítás kérése; az első verzió csak a tokenfolyamatot készíti elő |
 | `POST` | `/api/auth/password-reset/confirm` | nem | Jelszó módosítása egyszer használható tokennel |
 | `GET` | `/api/auth/me` | igen | A bejelentkezett felhasználó adatai |
-| `GET` | `/api/trips` | igen | Saját és megosztott utazások listája |
+| `PATCH` | `/api/auth/me` | igen | A profil adatainak frissítése |
+| `DELETE` | `/api/auth/me` | igen | A fiók végleges törlése jelszó ellenőrzésével |
+| `POST` | `/api/auth/password/change` | igen | Jelszó módosítása, aktuális jelszó ellenőrzésével |
+| `GET` | `/api/trips` | igen | Saját és megosztott utazások listája, a katalógusbeli úti cél képével |
+| `GET` | `/api/destinations` | igen | Úti cél katalógus a felhasználó kedvenc állapotával |
+| `PUT` | `/api/destinations/:slug/favorite` | igen | Úti cél hozzáadása a felhasználó kedvenceihez |
+| `DELETE` | `/api/destinations/:slug/favorite` | igen | Úti cél eltávolítása a felhasználó kedvencei közül |
 
 Kipróbálás terminálból (a szervernek futnia kell):
 
@@ -79,7 +85,7 @@ curl http://localhost:3000/api/health
 
 curl -X POST http://localhost:3000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"fullName":"Teszt Elek","email":"teszt@pelda.hu","password":"titkos123","acceptTerms":true}'
+  -d '{"firstName":"Elek","lastName":"Teszt","email":"teszt@pelda.hu","password":"titkos123","acceptTerms":true}'
 ```
 
 A VS Code-hoz van kényelmesebb eszköz is erre, például a *REST Client* vagy a *Thunder Client* bővítmény.

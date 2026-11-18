@@ -36,6 +36,7 @@ web/
     ├── main.tsx          belépési pont: elindítja a Reactet
     ├── App.tsx           alkalmazásváz, hash-navigáció és dashboard
     ├── index.css         reszponzív alkalmazásstílus a mockup palettájával
+    ├── landing/          nyilvános vendégkezdőoldal és AI-bemutató komponensei
     └── api/
         ├── client.ts     apiFetch(): közös függvény a backend hívásához, tokenkezelés
         └── health.ts     a GET /api/health hívása és a válasz típusa
@@ -60,6 +61,11 @@ A shell tartalmazza a reszponzív oldalsávot, mobilmenüt, felső navigációt,
 profil-linket, téma-váltást, üres állapotokat és a dashboard rendszerállapot
 ellenőrzését. A további nézetek helyén ideiglenes, egyértelmű üres állapot
 jelenik meg, amelyet a későbbi funkciófeladatok töltenek fel.
+
+Bejelentkezés nélkül a `#/dashboard` a `src/landing/` alatt található nyilvános
+kezdőoldalt jeleníti meg. Az AI-bemutató előre elkészített mintákból vendégként
+is ad rövid előnézetet; a teljes útiterv mentéséhez és az alkalmazásfunkciókhoz
+bejelentkezés vagy regisztráció szükséges.
 
 ## Színek és betűtípusok
 

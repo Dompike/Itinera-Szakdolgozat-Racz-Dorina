@@ -17,8 +17,10 @@ const expectError = async (label, fn) => {
   catch (e) { check(`${label} → ${e.message.split('\n')[0]}`, true); }
 };
 
-const mkUser = (email, name) => one(
-  `INSERT INTO users (email, password_hash, full_name, terms_accepted_at) VALUES ($1, 'x', $2, now()) RETURNING id`, [email, name]);
+const mkUser = (email, name, firstName = name.split(' ').at(-1), lastName = name.split(' ')[0]) => one(
+  `INSERT INTO users (email, password_hash, first_name, last_name, full_name, terms_accepted_at)
+   VALUES ($1, 'x', $2, $3, $4, now()) RETURNING id`,
+  [email, firstName, lastName, name]);
 const A = (await mkUser('dorina@pelda.hu', 'Rácz Dorina')).id;
 const B = (await mkUser('lilla@pelda.hu', 'Szabó Lilla')).id;
 const C = (await mkUser('mark@pelda.hu', 'Tóth Márk')).id;
