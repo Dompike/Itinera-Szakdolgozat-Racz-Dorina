@@ -34,12 +34,32 @@ web/
 │   └── favicon.svg       az oldal ikonja (iránytű, a mockupból)
 └── src/
     ├── main.tsx          belépési pont: elindítja a Reactet
-    ├── App.tsx           a kezdőoldal (jelenleg: kapcsolat-ellenőrzés)
-    ├── index.css         Tailwind + a mockup színei és betűtípusai (@theme)
+    ├── App.tsx           alkalmazásváz, hash-navigáció és dashboard
+    ├── index.css         reszponzív alkalmazásstílus a mockup palettájával
     └── api/
         ├── client.ts     apiFetch(): közös függvény a backend hívásához, tokenkezelés
         └── health.ts     a GET /api/health hívása és a válasz típusa
 ```
+
+## Navigáció és alkalmazásváz
+
+Az első alkalmazásváz a böngésző hash-ét használja navigációra, így külön
+routerfüggőség nélkül működik:
+
+| Hash | Nézet |
+| --- | --- |
+| `#/dashboard` | Áttekintés |
+| `#/trips` | Utazásaim |
+| `#/generate` | Útiterv generálása |
+| `#/budget` | Költségvetés |
+| `#/map` | Térkép |
+| `#/favorites` | Kedvencek |
+| `#/profile` | Profil és beállítások |
+
+A shell tartalmazza a reszponzív oldalsávot, mobilmenüt, felső navigációt,
+profil-linket, téma-váltást, üres állapotokat és a dashboard rendszerállapot
+ellenőrzését. A további nézetek helyén ideiglenes, egyértelmű üres állapot
+jelenik meg, amelyet a későbbi funkciófeladatok töltenek fel.
 
 ## Színek és betűtípusok
 

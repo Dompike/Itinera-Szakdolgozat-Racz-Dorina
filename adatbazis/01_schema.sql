@@ -138,6 +138,23 @@ CREATE TABLE password_reset_tokens (
 );
 CREATE INDEX password_reset_tokens_user_idx ON password_reset_tokens (user_id);
 
+-- Refresh tokenek: csak a token hash-e kerül az adatbázisba, így egy
+-- adatbázis-kiszivárgás önmagában nem teszi használhatóvá a tokeneket.
+CREATE TABLE refresh_tokens (
+  id            uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       uuid         NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  token_hash    char(64)     NOT NULL UNIQUE,
+  expires_at    timestamptz  NOT NULL,
+  remember_me   boolean      NOT NULL DEFAULT false,
+  revoked_at    timestamptz,
+  created_at    timestamptz  NOT NULL DEFAULT now(),
+  last_used_at  timestamptz,
+  CONSTRAINT refresh_tokens_expiry_ok CHECK (expires_at > created_at)
+);
+CREATE INDEX refresh_tokens_user_idx ON refresh_tokens (user_id);
+CREATE INDEX refresh_tokens_active_idx ON refresh_tokens (user_id, expires_at)
+  WHERE revoked_at IS NULL;
+
 
 -- =====================================================================
 --  3. ÚTI CÉLOK (inspiráció, bakancslista)
@@ -316,6 +333,49 @@ CREATE TABLE activities (
 CREATE INDEX activities_trip_day_idx ON activities (trip_id, day_number, start_time, sort_order);
 CREATE TRIGGER activities_updated_at BEFORE UPDATE ON activities
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- A program csak az utazás tényleges napjaira kerülhet.
+CREATE OR REPLACE FUNCTION check_activity_day_number() RETURNS trigger AS $$
+DECLARE
+  v_day_count smallint;
+BEGIN
+  SELECT (end_date - start_date + 1)::smallint
+    INTO v_day_count
+    FROM trips
+   WHERE id = NEW.trip_id;
+
+  IF NOT FOUND OR NEW.day_number > v_day_count THEN
+    RAISE EXCEPTION 'A program napja (%) kívül esik az utazás napjain (%).',
+      NEW.day_number, COALESCE(v_day_count::text, 'ismeretlen')
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER activities_day_number_chk
+  BEFORE INSERT OR UPDATE OF trip_id, day_number ON activities
+  FOR EACH ROW EXECUTE FUNCTION check_activity_day_number();
+
+-- Dátumrövidítéskor az érvénytelen napokra került programokat az utolsó
+-- érvényes napra helyezzük át. A kliens ezt külön figyelmeztetésként jelzi.
+CREATE OR REPLACE FUNCTION move_activities_after_trip_date_change() RETURNS trigger AS $$
+DECLARE
+  v_day_count smallint := (NEW.end_date - NEW.start_date + 1)::smallint;
+BEGIN
+  IF NEW.end_date < OLD.end_date OR NEW.start_date > OLD.start_date THEN
+    UPDATE activities
+       SET day_number = v_day_count
+     WHERE trip_id = NEW.id
+       AND day_number > v_day_count;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trips_move_invalid_activities
+  AFTER UPDATE OF start_date, end_date ON trips
+  FOR EACH ROW EXECUTE FUNCTION move_activities_after_trip_date_change();
 
 -- Szállások
 CREATE TABLE stays (

@@ -1,9 +1,12 @@
 import bcrypt from 'bcryptjs';
-import { Router } from 'express';
+import { createHash, randomBytes } from 'node:crypto';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { config } from '../config.ts';
 import { pool } from '../db.ts';
 import { HttpError } from '../http-error.ts';
-import { currentUserId, requireAuth, signToken } from '../middleware/auth.ts';
+import { clearRefreshCookie, currentUserId, readCookie, requireAuth, signToken } from '../middleware/auth.ts';
+import { parseBody } from '../validation.ts';
 
 export const authRouter = Router();
 
@@ -30,13 +33,49 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.email('Érvénytelen e-mail-cím.').trim().toLowerCase(),
   password: z.string().min(1, 'Add meg a jelszavad.'),
+  rememberMe: z.boolean().default(false),
 });
+
+const refreshSchema = z.object({}).strict();
+const resetRequestSchema = z.object({ email: z.email('Érvénytelen e-mail-cím.').trim().toLowerCase() });
+const resetConfirmSchema = z.object({
+  token: z.string().min(32),
+  password: z.string().min(8, 'A jelszó legalább 8 karakter legyen.').max(72),
+});
+const REFRESH_COOKIE = 'itinera_refresh';
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const refreshExpiry = (rememberMe: boolean) => {
+  const date = new Date();
+  date.setDate(date.getDate() + (rememberMe ? config.refreshTokenDays : 1));
+  return date;
+};
+const setRefreshCookie = (res: Response, token: string, expiresAt: Date) => {
+  const attributes = [
+    `${REFRESH_COOKIE}=${encodeURIComponent(token)}`,
+    `Max-Age=${Math.floor((expiresAt.getTime() - Date.now()) / 1000)}`,
+    'Path=/api/auth',
+    'HttpOnly',
+    'SameSite=Lax',
+    ...(config.secureCookies ? ['Secure'] : []),
+  ];
+  res.setHeader('Set-Cookie', attributes.join('; '));
+};
+
+async function issueRefreshToken(userId: string, rememberMe: boolean, res: Response): Promise<void> {
+  const token = randomBytes(48).toString('base64url');
+  const expiresAt = refreshExpiry(rememberMe);
+  await pool.query(
+    `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, remember_me) VALUES ($1, $2, $3, $4)`,
+    [userId, hashToken(token), expiresAt, rememberMe],
+  );
+  setRefreshCookie(res, token, expiresAt);
+}
 
 // ---------- Végpontok ----------
 
 // POST /api/auth/register – regisztráció, válaszként tokent és felhasználót kap a kliens
 authRouter.post('/register', async (req, res) => {
-  const input = registerSchema.parse(req.body);
+  const input = parseBody(registerSchema, req.body);
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
   try {
@@ -47,6 +86,7 @@ authRouter.post('/register', async (req, res) => {
       [input.email, passwordHash, input.fullName],
     );
     const user = rows[0];
+    await issueRefreshToken(user.id, true, res);
     res.status(201).json({ token: signToken(user.id), user });
   } catch (err) {
     // 23505 = unique_violation: ezzel az e-mail-címmel már van fiók
@@ -59,7 +99,7 @@ authRouter.post('/register', async (req, res) => {
 
 // POST /api/auth/login – bejelentkezés e-mail-címmel és jelszóval
 authRouter.post('/login', async (req, res) => {
-  const input = loginSchema.parse(req.body);
+  const input = parseBody(loginSchema, req.body);
 
   const { rows } = await pool.query(
     `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE lower(email) = $1`,
@@ -75,7 +115,84 @@ authRouter.post('/login', async (req, res) => {
 
   await pool.query('UPDATE users SET last_login_at = now() WHERE id = $1', [row.id]);
   const { password_hash: _hash, ...user } = row;
+  await issueRefreshToken(user.id, input.rememberMe, res);
   res.json({ token: signToken(user.id), user });
+});
+
+authRouter.post('/refresh', async (req, res) => {
+  parseBody(refreshSchema, req.body);
+  const rawToken = readCookie(req, REFRESH_COOKIE);
+  if (!rawToken) throw new HttpError(401, 'A munkamenet lejárt. Jelentkezz be újra.');
+
+  const { rows } = await pool.query(
+    `SELECT id, user_id, remember_me FROM refresh_tokens
+      WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()`,
+    [hashToken(rawToken)],
+  );
+  const stored = rows[0];
+  if (!stored) {
+    clearRefreshCookie(res);
+    throw new HttpError(401, 'A munkamenet lejárt. Jelentkezz be újra.');
+  }
+
+  await pool.query('UPDATE refresh_tokens SET revoked_at = now(), last_used_at = now() WHERE id = $1', [stored.id]);
+  await issueRefreshToken(stored.user_id, stored.remember_me, res);
+  res.json({ token: signToken(stored.user_id) });
+});
+
+authRouter.post('/logout', async (req, res) => {
+  const rawToken = readCookie(req, REFRESH_COOKIE);
+  if (rawToken) {
+    await pool.query(
+      'UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL',
+      [hashToken(rawToken)],
+    );
+  }
+  clearRefreshCookie(res);
+  res.status(204).end();
+});
+
+authRouter.post('/password-reset/request', async (req, res) => {
+  const input = parseBody(resetRequestSchema, req.body);
+  const { rows } = await pool.query('SELECT id FROM users WHERE lower(email) = $1', [input.email]);
+  if (rows[0]) {
+    const token = randomBytes(32).toString('hex');
+    await pool.query(
+      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, now() + interval '1 hour')`,
+      [rows[0].id, hashToken(token)],
+    );
+  }
+  res.json({ message: 'Ha létezik fiók ezzel az e-mail-címmel, elküldtük a visszaállítási útmutatót.' });
+});
+
+authRouter.post('/password-reset/confirm', async (req, res) => {
+  const input = parseBody(resetConfirmSchema, req.body);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `SELECT id, user_id FROM password_reset_tokens
+        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+        FOR UPDATE`,
+      [hashToken(input.token)],
+    );
+    if (!rows[0]) throw new HttpError(400, 'A visszaállító token érvénytelen vagy lejárt.');
+    await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [
+      await bcrypt.hash(input.password, BCRYPT_ROUNDS),
+      rows[0].user_id,
+    ]);
+    await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE id = $1', [rows[0].id]);
+    await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [rows[0].user_id]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  clearRefreshCookie(res);
+  res.json({ message: 'A jelszavad sikeresen módosult.' });
 });
 
 // GET /api/auth/me – a bejelentkezett felhasználó adatai (védett végpont)

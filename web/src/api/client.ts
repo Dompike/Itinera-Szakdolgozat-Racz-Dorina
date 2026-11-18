@@ -37,7 +37,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
   let response: Response;
   try {
-    response = await fetch(path, { ...options, headers });
+    response = await fetch(path, { ...options, headers, credentials: 'include' });
   } catch {
     throw new ApiError(0, 'A szerver nem érhető el. Fut a backend?');
   }

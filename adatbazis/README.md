@@ -29,6 +29,11 @@ npm test
 
 A tesztek ellenőrzik a megszorításokat (pl. hogy a részek összege megegyezik-e a kiadással, és hogy más utazás résztvevője nem lehet-e fizető), a kaszkádolt törlést, valamint az egyenleg- és tartozásnézetek számításait.
 
+A tesztkészlet ezen felül ellenőrzi a refresh tokenek lejáratát, egyediségét és
+visszavonását, a fordított utazási és szállásdátumokat, a programok érvényes
+napját, a dátumrövidítéskor történő áthelyezést, a koordináták tartományát,
+valamint a hibás költségtranzakciók visszagörgetését.
+
 **Adatbázis-kezelő:** PostgreSQL 16+ (a 18-as verzión is fut). Indok: nyílt forráskódú és ingyenes, szigorú megszorítás-kezelést nyújt (`CHECK`, részleges egyedi index, késleltetett ellenőrzés), és natívan ismeri a `uuid` és a `jsonb` típust. Ez utóbbi az AI-válaszok tárolásához hasznos.
 
 ## Egyed-kapcsolat diagram
@@ -197,6 +202,7 @@ A kódlista-táblák (`currencies`, `exchange_rates`, `trip_types`, `activity_ca
 - `users`: fiók, profiladatok, utazási preferenciák, megjelenés és értesítési beállítások (a mockup Profil oldala).
 - `user_interests`: a felhasználó érdeklődési körei (N:M kapcsolat az `interests` kódlistával).
 - `password_reset_tokens`: az „Új jelszó kérése” folyamat egyszer használható, lejáró tokenjei.
+- `refresh_tokens`: az „Emlékezz rám” funkcióhoz használt, visszavonható tokenek hash-e és lejárata.
 
 **Utazások és résztvevők**
 - `trips`: az utazás alapadatai (utazásűrlap), a megjegyzések, a forrás (saját vagy AI) és a megosztási link tokenje.
@@ -286,14 +292,32 @@ Példa (a tesztek is ezt ellenőrzik): Dorina kifizet egy 120 €-s vacsorát, a
 
 A mockupban még nincs felület a költségmegosztáshoz (fizető kiválasztása, elosztás, egyenlegek). Ezt a Költségvetés fülön kell majd megtervezni.
 
-## Nyitott kérdések
+## Döntések és nyitott kérdések
+
+Az első megvalósítási döntések 2026 novemberében rögzítve:
+
+- **Hitelesítés:** rövid élettartamú access JWT és adatbázisban tárolt, csak hash formában elmentett refresh token készül. Az „Emlékezz rám” opció a refresh token lejárati idejét szabályozza. A kijelentkezés a refresh tokent visszavonja.
+- **Utazási dátumok módosítása:** ha az utazás rövidítése miatt program kerül érvénytelen napra, a backend az utolsó érvényes napra helyezi át, és a kliens figyelmezteti a felhasználót.
+- **Tartozások:** az első verzió a `participant_debts` páronként nettósított eredményét jeleníti meg. A további utalásminimalizálás későbbi fejlesztés.
+- **Kiadások:** egy kiadásnak egy fizetője van. Több fizető esetén az összeget több külön kiadásként kell rögzíteni.
+- **Értesítések:** az első verzió a profil értesítési beállításait tárolja, de tényleges e-mail- vagy push-küldés nem készül.
+- **Térképes helyszínek:** a koordináták opcionálisak és kézzel adhatók meg; az első verzió nem használ külső geokódoló szolgáltatást.
+- **Árfolyamok:** az összesítés a kézzel karbantartott, adatbázisban tárolt árfolyamokat használja; külső napi frissítés későbbi bővítés.
+- **Úti cél képei:** a katalógus külső kép-URL-t vagy képazonosítót tárol, saját képfeltöltés az első verzióban nincs.
 
 - [x] **Backend-keretrendszer.** A tématerv rögzíti a technológiákat: a backend TypeScript, REST API és PostgreSQL, a webes kliens React 19 + TypeScript + Tailwind CSS, a mobilkliens React Native. A TypeScript-backend Node.js futtatókörnyezetben, Express keretrendszerrel készül (lásd [backend/](../backend/)). Ezt érdemes a témavezetővel is egyeztetni.
-- [ ] **JWT és „Emlékezz rám”.** A tématerv JWT-alapú hitelesítést ír elő, ezért nem kell `sessions` tábla. Ha hosszabb bejelentkezés kell (a mockupban van „Emlékezz rám” opció) vagy kijelentkezéskor a tokent vissza kell vonni, egy `refresh_tokens` táblára lesz szükség, amely a frissítő tokenek hash-ét és lejárati idejét tárolja.
-- [ ] **Programszám-ellenőrzés.** A `day_number` legfeljebb az utazás napjainak száma lehet. Ez táblák közötti feltétel, `CHECK` megszorítással nem írható le. Két lehetőség van: alkalmazásszintű ellenőrzés, vagy trigger. Kérdés az is, mi történjen a programokkal, ha az utazás lerövidül. A mockup ilyenkor az utolsó napra teszi őket.
-- [ ] **Tartozások egyszerűsítése.** A `participant_debts` páronként nettósít. Három vagy több fő esetén a szükséges utalások száma tovább csökkenthető (ha A tartozik B-nek, B pedig C-nek, akkor A fizethet közvetlenül C-nek). Ezt az egyenlegekből a backend számolhatja ki, ha szükség van rá.
-- [ ] **Egy kiadás, több fizető?** Jelenleg minden kiadásnak egy fizetője van. Ha ketten fizetnek egy számlát, az két kiadásként rögzíthető. Ha ez kevés, `expense_payments` táblára kell bővíteni.
-- [ ] **Értesítések küldése.** Kell-e napló az elküldött emlékeztetőkről, hogy ugyanaz ne menjen ki kétszer?
-- [ ] **Térkép-koordináták.** A `latitude` és `longitude` mező opcionális. Kérdés, hogy geokódolással automatikusan töltjük-e ki, vagy a felhasználó jelöli ki a térképen.
-- [ ] **Árfolyamok.** Elég a rögzített, kézzel karbantartott tábla, vagy napi frissítés kell egy külső API-ból?
-- [ ] **Az úti cél katalógus tartalma** és a képek tárolása: külső URL vagy saját fájltárolás.
+- [x] **JWT és „Emlékezz rám”.** Access JWT + hash-elt refresh token; a refresh token visszavonható kijelentkezéskor.
+- [x] **Programszám-ellenőrzés.** A backend ellenőrzi a `day_number` értékét, dátumrövidítéskor pedig az érvénytelen napok programjait az utolsó érvényes napra helyezi át.
+- [x] **Tartozások egyszerűsítése.** Az első verzió páronként nettósít; további egyszerűsítő algoritmus később készülhet.
+- [x] **Egy kiadás, több fizető?** Az első verzió egy kiadáshoz egy fizetőt kezel; több fizető külön kiadásokkal rögzíthető.
+- [x] **Értesítések küldése.** Az első verzió csak a beállításokat tárolja, tényleges értesítésküldés későbbi feladat.
+- [x] **Térkép-koordináták.** A koordináták opcionálisak és kézzel adhatók meg, külső geokódolás nélkül.
+- [x] **Árfolyamok.** Az első verzió kézzel karbantartott, rögzített árfolyamokat használ.
+- [x] **Az úti cél katalógus tartalma.** A képek külső URL-ként vagy képazonosítóként szerepelnek; saját feltöltés nem készül.
+
+### A véglegesítés megvalósított elemei
+
+- A refresh tokenekhez elkészült a `refresh_tokens` tábla, felhasználónkénti és aktív token indexszel, valamint visszavonási időponttal.
+- Az `activities.day_number` értékét trigger ellenőrzi az utazás tényleges napjainak száma alapján.
+- Utazás rövidítésekor az érvénytelen napokra került programokat a séma automatikusan az utolsó érvényes napra helyezi.
+- A PGlite-sématesztek lefedik a refresh token mentését, egyediségét és visszavonását, továbbá a programnap ellenőrzését és a dátumrövidítés viselkedését.

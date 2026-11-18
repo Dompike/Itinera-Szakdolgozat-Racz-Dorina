@@ -8,6 +8,16 @@ export function signToken(userId: string): string {
   return jwt.sign({ sub: userId }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
 }
 
+export function readCookie(req: Request, name: string): string | undefined {
+  const cookies = req.header('Cookie')?.split(';') ?? [];
+  const entry = cookies.find((cookie) => cookie.trim().startsWith(`${name}=`));
+  return entry ? decodeURIComponent(entry.trim().slice(name.length + 1)) : undefined;
+}
+
+export function clearRefreshCookie(res: Response): void {
+  res.setHeader('Set-Cookie', 'itinera_refresh=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=Lax');
+}
+
 /**
  * Védett végpontok előtt fut. A kliens a tokent így küldi:
  *   Authorization: Bearer <token>

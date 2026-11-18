@@ -25,9 +25,27 @@ const C = (await mkUser('mark@pelda.hu', 'Tóth Márk')).id;
 
 await expectError('E-mail kis-nagybetű egyediség', () => mkUser('Dorina@Pelda.hu', 'Másik'));
 
+const refreshToken = await one(
+  `INSERT INTO refresh_tokens (user_id, token_hash, expires_at, remember_me)
+   VALUES ($1, repeat('a', 64), now() + interval '30 days', true) RETURNING id, remember_me`, [A]);
+check('Refresh token hash menthető', Boolean(refreshToken.id));
+check('Refresh token emlékezési beállítása menthető', refreshToken.remember_me === true);
+await expectError('Refresh token hash egyedisége', () => db.query(
+  `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+   VALUES ($1, repeat('a', 64), now() + interval '30 days')`, [A]));
+await expectError('Lejárt refresh token tiltva', () => db.query(
+  `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+   VALUES ($1, repeat('b', 64), now() - interval '1 minute')`, [A]));
+await db.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1`, [refreshToken.id]);
+check('Refresh token visszavonható',
+  (await one(`SELECT revoked_at IS NOT NULL AS revoked FROM refresh_tokens WHERE id = $1`, [refreshToken.id])).revoked);
+
 const trip = (await one(
   `INSERT INTO trips (owner_id, name, destination_name, start_date, end_date, travelers, budget, currency)
    VALUES ($1, 'Barcelona a barátokkal', 'Barcelona', '2027-08-20', '2027-08-25', 4, 3200, 'EUR') RETURNING id`, [A])).id;
+await expectError('Utazás fordított dátumokkal tiltva', () => db.query(
+  `INSERT INTO trips (owner_id, name, destination_name, start_date, end_date, currency)
+   VALUES ($1, 'Hibás út', 'Barcelona', '2027-08-25', '2027-08-20', 'EUR')`, [A]));
 
 const owner = await one(`SELECT id, role, display_name FROM trip_participants WHERE trip_id = $1`, [trip]);
 check(`Tulajdonos automatikusan résztvevő (${owner.display_name}, ${owner.role})`, owner.role === 'owner');
@@ -43,6 +61,16 @@ await expectError('Editor e-mail és fiók nélkül tiltva', () => addP(null, 'Y
 
 const access = await rows(`SELECT role FROM user_trip_access WHERE trip_id = $1 ORDER BY role`, [trip]);
 check(`Hozzáférés: ${access.map((r) => r.role).join(', ')} (vendég nincs benne)`, access.length === 3);
+
+const activity = (await one(
+  `INSERT INTO activities (trip_id, day_number, start_time, title, location)
+   VALUES ($1, 6, '10:00', 'Utolsó program', 'Barcelona') RETURNING id`, [trip])).id;
+await expectError('Érvénytelen programnap tiltva', () => db.query(
+  `INSERT INTO activities (trip_id, day_number, start_time, title, location)
+   VALUES ($1, 7, '10:00', 'Hibás program', 'Barcelona')`, [trip]));
+await db.query(`UPDATE trips SET end_date = '2027-08-22' WHERE id = $1`, [trip]);
+check('Rövidítéskor program az utolsó napra kerül',
+  (await one(`SELECT day_number FROM activities WHERE id = $1`, [activity])).day_number === 3);
 
 // Kiadás 1: Dorina fizet 120-at, négyfelé osztva
 await db.transaction(async (tx) => {
@@ -67,6 +95,14 @@ await expectError('Részek összege ≠ kiadás összege', () => db.transaction(
 await expectError('Kiadás részek nélkül', () => db.query(
   `INSERT INTO expenses (trip_id, title, amount, expense_date, paid_by) VALUES ($1, 'Üres', 10, '2027-08-21', $2)`, [trip, pA]));
 await expectError('Összeg módosítása a részek igazítása nélkül', () => db.query(`UPDATE expenses SET amount = 130 WHERE title = 'Vacsora'`));
+check('Sikertelen kiadás tranzakciója visszagördült',
+  (await one(`SELECT count(*)::int AS count FROM expenses WHERE title IN ('Rossz', 'Üres')`)).count === 0);
+
+await expectError('Szállás fordított dátumokkal tiltva', () => db.query(
+  `INSERT INTO stays (trip_id, name, check_in, check_out) VALUES ($1, 'Hibás szállás', '2027-08-25', '2027-08-20')`, [trip]));
+await expectError('Koordináta tartományon kívül tiltva', () => db.query(
+  `INSERT INTO activities (trip_id, day_number, start_time, title, location, latitude)
+   VALUES ($1, 1, '12:00', 'Hibás hely', 'Barcelona', 91)`, [trip]));
 
 const fmt = (rs) => rs.map((r) => `${r.display_name}: ${Number(r.balance)}`).join(' | ');
 const nameOf = { [pA]: 'Dorina', [pB]: 'Lilla', [pC]: 'Márk', [pD]: 'Kata' };

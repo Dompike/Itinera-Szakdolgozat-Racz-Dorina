@@ -1,4 +1,5 @@
 import type { SignOptions } from 'jsonwebtoken';
+import { z } from 'zod';
 
 // A .env fájl betöltése a process.env-be (ha létezik). Éles környezetben a
 // változókat általában a tárhely adja, ott a fájl hiányozhat.
@@ -8,18 +9,30 @@ try {
   // nincs .env fájl – a környezeti változókat máshonnan kapjuk
 }
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`Hiányzó környezeti változó: ${name} (lásd: .env.example)`);
-  }
-  return value;
+const envSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  DATABASE_URL: z.string().trim().min(1, 'A DATABASE_URL kötelező.'),
+  JWT_SECRET: z.string().min(32, 'A JWT_SECRET legalább 32 karakter legyen.'),
+  JWT_EXPIRES_IN: z.string().trim().min(1).default('15m'),
+  REFRESH_TOKEN_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  CORS_ORIGINS: z.string().trim().default('http://localhost:5173'),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+});
+
+const parsedEnv = envSchema.safeParse(process.env);
+if (!parsedEnv.success) {
+  const details = z.flattenError(parsedEnv.error).fieldErrors;
+  throw new Error(`Hibás környezeti konfiguráció: ${JSON.stringify(details)}`);
 }
 
 /** Az alkalmazás beállításai egy helyen, a környezeti változókból. */
 export const config = {
-  port: Number(process.env.PORT ?? 3000),
-  databaseUrl: required('DATABASE_URL'),
-  jwtSecret: required('JWT_SECRET'),
-  jwtExpiresIn: (process.env.JWT_EXPIRES_IN ?? '7d') as NonNullable<SignOptions['expiresIn']>,
+  port: parsedEnv.data.PORT,
+  databaseUrl: parsedEnv.data.DATABASE_URL,
+  jwtSecret: parsedEnv.data.JWT_SECRET,
+  jwtExpiresIn: parsedEnv.data.JWT_EXPIRES_IN as NonNullable<SignOptions['expiresIn']>,
+  refreshTokenDays: parsedEnv.data.REFRESH_TOKEN_DAYS,
+  corsOrigins: parsedEnv.data.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
+  environment: parsedEnv.data.NODE_ENV,
+  secureCookies: parsedEnv.data.NODE_ENV === 'production',
 };

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../http-error.ts';
+import { logger } from '../logger.ts';
 
 /**
  * Központi hibakezelő: minden végpontban dobott hiba ide érkezik
@@ -15,11 +16,14 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
 
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: err.message });
+    res.status(err.status).json({ error: err.message, ...(err.details ? err.details : {}) });
     return;
   }
 
   // Váratlan hiba: a részleteket csak a szerver naplójába írjuk, a kliensnek nem
-  console.error(err);
+  logger.error('Unhandled request error', {
+    error: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  });
   res.status(500).json({ error: 'Váratlan szerverhiba történt.' });
 }

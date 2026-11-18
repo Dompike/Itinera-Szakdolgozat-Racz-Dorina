@@ -37,9 +37,13 @@ backend/
     ├── config.ts         beállítások beolvasása a .env fájlból
     ├── db.ts             PostgreSQL-kapcsolat (pool)
     ├── http-error.ts     HttpError: hiba HTTP-állapotkóddal (pl. 404)
+    ├── logger.ts         strukturált JSON-naplózás
+    ├── validation.ts     közös zod-validációs segéd
     ├── middleware/
     │   ├── auth.ts           JWT-token készítése és ellenőrzése (requireAuth)
-    │   └── error-handler.ts  központi hibakezelés, egységes { error } válasz
+    │   ├── cors.ts           engedélyezett böngészőkliensek kezelése
+    │   ├── error-handler.ts  központi hibakezelés, egységes { error } válasz
+    │   └── request-context.ts kérésazonosító és HTTP-naplózás
     └── routes/
         ├── health.ts     GET /api/health
         ├── auth.ts       regisztráció, bejelentkezés, saját adatok
@@ -60,7 +64,11 @@ Egy kérés útja, például `GET /api/trips`:
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | nem | Fut-e a szerver, és eléri-e az adatbázist |
 | `POST` | `/api/auth/register` | nem | Regisztráció: `{ fullName, email, password, acceptTerms }` → `{ token, user }` |
-| `POST` | `/api/auth/login` | nem | Bejelentkezés: `{ email, password }` → `{ token, user }` |
+| `POST` | `/api/auth/login` | nem | Bejelentkezés: `{ email, password, rememberMe }` → `{ token, user }`; a refresh token HttpOnly cookie-ba kerül |
+| `POST` | `/api/auth/refresh` | nem | Refresh cookie cseréje új access tokenre |
+| `POST` | `/api/auth/logout` | nem | Refresh token visszavonása és cookie törlése |
+| `POST` | `/api/auth/password-reset/request` | nem | Jelszó-visszaállítás kérése; az első verzió csak a tokenfolyamatot készíti elő |
+| `POST` | `/api/auth/password-reset/confirm` | nem | Jelszó módosítása egyszer használható tokennel |
 | `GET` | `/api/auth/me` | igen | A bejelentkezett felhasználó adatai |
 | `GET` | `/api/trips` | igen | Saját és megosztott utazások listája |
 
@@ -82,3 +90,9 @@ A VS Code-hoz van kényelmesebb eszköz is erre, például a *REST Client* vagy 
 - **SQL-paraméterek mindig `$1`, `$2` helyőrzővel kerülnek a lekérdezésbe**, soha nem szövegösszefűzéssel. Ez véd az SQL-befecskendezés ellen.
 - **Az importokban `.ts` kiterjesztés szerepel** (`import { pool } from './db.ts'`). Fordításkor a TypeScript `.js`-re cseréli.
 - **Async végpontokban nem kell `try/catch`.** Az Express 5 a dobott hibát magától továbbadja a hibakezelőnek.
+- **Környezeti konfiguráció.** A szerver induláskor ellenőrzi a portot, adatbázis-URL-t, JWT-titkot, CORS-eredeteket és futási környezetet; hibás konfigurációval nem indul el.
+- **Kérésnaplózás.** Minden válasz kap `X-Request-Id` azonosítót, és a szerver strukturált JSON-bejegyzést ír a metódusról, útvonalról, státuszról és válaszidőről.
+- **CORS.** Csak a `CORS_ORIGINS` értékében felsorolt kliensek engedélyezettek; a preflight kérésekre a szerver explicit választ ad.
+- **Validáció.** A kérés törzsét a `parseBody` közös segéd ellenőrzi zod-sémával, a hibás mezők egységes JSON-válaszban jelennek meg.
+- **Hitelesítési tokenek.** Az access JWT rövid élettartamú. A refresh token csak SHA-256 hash formában kerül az adatbázisba, HttpOnly cookie-ban utazik, forgatáskor visszavonjuk, kijelentkezéskor pedig szintén visszavonjuk.
+- **Jelszó-visszaállítás.** A visszaállító tokenből csak a hash kerül az adatbázisba; a kérés végpontja nem árulja el, létezik-e a megadott e-mail-cím. E-mail-küldő szolgáltatás későbbi feladat.

@@ -1,5 +1,7 @@
 import express from 'express';
+import { cors } from './middleware/cors.ts';
 import { errorHandler } from './middleware/error-handler.ts';
+import { requestContext } from './middleware/request-context.ts';
 import { authRouter } from './routes/auth.ts';
 import { healthRouter } from './routes/health.ts';
 import { tripsRouter } from './routes/trips.ts';
@@ -11,6 +13,9 @@ import { tripsRouter } from './routes/trips.ts';
 export function createApp() {
   const app = express();
 
+  app.disable('x-powered-by');
+  app.use(requestContext);
+  app.use(cors);
   // A kérés JSON-törzsének beolvasása → req.body
   app.use(express.json({ limit: '1mb' }));
 
@@ -21,6 +26,10 @@ export function createApp() {
 
   // Ismeretlen /api útvonal → 404
   app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Nincs ilyen végpont.' });
+  });
+
+  app.use((_req, res) => {
     res.status(404).json({ error: 'Nincs ilyen végpont.' });
   });
 
