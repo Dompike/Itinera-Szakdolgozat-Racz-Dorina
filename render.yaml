@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: itinera
+    runtime: node
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    buildCommand: npm ci --include=dev --prefix backend && npm ci --include=dev --prefix web && npm run build --prefix backend && npm run build --prefix web
+    startCommand: cd backend && npm run db:setup && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
