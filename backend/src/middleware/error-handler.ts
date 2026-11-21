@@ -20,6 +20,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
 
+  if (err instanceof Error && 'type' in err && err.type === 'entity.too.large') {
+    res.status(413).json({ error: 'A kérés túl nagy.' });
+    return;
+  }
+
   // Váratlan hiba: a részleteket csak a szerver naplójába írjuk, a kliensnek nem
   logger.error('Unhandled request error', {
     error: err instanceof Error ? err.message : String(err),

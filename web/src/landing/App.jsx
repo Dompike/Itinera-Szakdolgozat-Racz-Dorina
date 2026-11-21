@@ -62,7 +62,7 @@ export default function App({ onAuth }) {
   }, []);
 
   return (
-    <>
+    <div className="guest-landing">
       <Sprite />
       <a className="skip-link" href="#main">Ugrás a tartalomhoz</a>
       <Header theme={theme} onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} onAuth={handleAuth} />
@@ -78,6 +78,6 @@ export default function App({ onAuth }) {
       </main>
       <Footer onAuth={handleAuth} />
       {toast && <p className="toast" role="status">{toast}</p>}
-    </>
+    </div>
   );
 }

@@ -74,6 +74,12 @@ Egy kérés útja, például `GET /api/trips`:
 | `DELETE` | `/api/auth/me` | igen | A fiók végleges törlése jelszó ellenőrzésével |
 | `POST` | `/api/auth/password/change` | igen | Jelszó módosítása, aktuális jelszó ellenőrzésével |
 | `GET` | `/api/trips` | igen | Saját és megosztott utazások listája, a katalógusbeli úti cél képével |
+| `POST` | `/api/trips` | igen | Új utazás létrehozása |
+| `POST` | `/api/itineraries/generate` | igen | Leírásból és űrlapadatokból ellenőrzött JSON-útitervet ad vissza |
+| `POST` | `/api/trips/generated` | igen | A szerkesztett útiterv mentése a napi programokkal |
+| `DELETE` | `/api/trips/:id` | igen | Tulajdonolt utazás törlése |
+| `PUT` | `/api/trips/:id/favorite` | igen | Utazás kedvenccé jelölése |
+| `DELETE` | `/api/trips/:id/favorite` | igen | Kedvenc utazás jelölésének visszavonása |
 | `GET` | `/api/destinations` | igen | Úti cél katalógus a felhasználó kedvenc állapotával |
 | `PUT` | `/api/destinations/:slug/favorite` | igen | Úti cél hozzáadása a felhasználó kedvenceihez |
 | `DELETE` | `/api/destinations/:slug/favorite` | igen | Úti cél eltávolítása a felhasználó kedvencei közül |
@@ -90,6 +96,32 @@ curl -X POST http://localhost:3000/api/auth/register \
 
 A VS Code-hoz van kényelmesebb eszköz is erre, például a *REST Client* vagy a *Thunder Client* bővítmény.
 
+Demófiók és mintautazások feltöltése:
+
+```bash
+npm run db:demo
+```
+
+Bejelentkezés: `demo@itinera.hu` / `utazas2027`. Hat mintautazást tölt fel,
+köztük folyamatban lévő, közelgő és befejezett utazásokat.
+
+## AI-útitervgenerálás
+
+Az útitervgenerátor a Groq Chat Completions API-t hívja a szerverről, szigorú
+JSON-sémával. A [Groq Console API Keys oldalán](https://console.groq.com/keys)
+hozz létre egy kulcsot a Free csomagban. A kulcsot `GROQ_API_KEY` néven a
+helyi backend `.env` fájlban vagy a szerver titokkezelőjében add meg, majd
+indítsd újra a backendet. Az alapértelmezett modell az `openai/gpt-oss-120b`.
+A `GROQ_MODEL` változóval adható meg másik, szigorú JSON-sémát támogató Groq-modell.
+
+A végpont `{ plan }` objektumot ad vissza a napi programokkal és a
+költségbecslés részösszegeivel. A generálás csak előnézetet készít. A felhasználó
+a **Mentés utazásként** művelettel rögzíti a szerkesztett eredményt.
+A Groq az utazási leírást és az űrlap preferenciáit kapja meg.
+Hiányzó API-kulcsnál a végpont 503-at, a Groq kvótájának kimerülésekor 429-et ad.
+
+[Groq Structured Outputs](https://console.groq.com/docs/structured-outputs)
+
 ## Konvenciók
 
 - **Az adatbázisban `snake_case`, a JSON-ban `camelCase`.** Az átalakítás az SQL-ben történik (`start_date AS "startDate"`), így a TypeScript-kliens megszokott neveket kap.
@@ -102,3 +134,36 @@ A VS Code-hoz van kényelmesebb eszköz is erre, például a *REST Client* vagy 
 - **Validáció.** A kérés törzsét a `parseBody` közös segéd ellenőrzi zod-sémával, a hibás mezők egységes JSON-válaszban jelennek meg.
 - **Hitelesítési tokenek.** Az access JWT rövid élettartamú. A refresh token csak SHA-256 hash formában kerül az adatbázisba, HttpOnly cookie-ban utazik, forgatáskor visszavonjuk, kijelentkezéskor pedig szintén visszavonjuk.
 - **Jelszó-visszaállítás.** A visszaállító tokenből csak a hash kerül az adatbázisba; a kérés végpontja nem árulja el, létezik-e a megadott e-mail-cím. E-mail-küldő szolgáltatás későbbi feladat.
+
+
+### Megosztott útitervek
+
+Meglévő adatbázison az `npm run db:setup` telepíti a megosztási migrációt.
+A tulajdonos az útiterv részleteinél hozhat létre linket. A címzett a
+`/shared.html` oldalt nyitja meg, a link tokenje a cím töredékében van.
+Éles kiszolgáláskor a build mindkét HTML-belépési pontját és az `/api` útvonalat
+is elérhetővé kell tenni.
+
+A tulajdonosi végpont a `/api/trips/:tripId/share`, az olvasási végpont a
+`/api/shared/:token`. A `POST /api/shared/:token/copy` bejelentkezést igényel,
+és a pillanatnyilag engedélyezett útitervadatokból készít saját példányt.
+A költségösszegzés a megosztott oldalon a rögzített kiadások kategóriánkénti
+összegét mutatja. A teljes költségkeret külön kapcsolóval osztható meg. A kiadási tételek és a fizetők adatai a forrásfiókban maradnak.
+
+### Napi programtérkép
+
+A bejelentkezést és az utazás olvasási jogát ellenőrző
+`GET /api/trips/:tripId/map/:dayNumber` végpont a napi programokhoz tartozó
+pontokat és a szomszédos programok közötti gyalogos szakaszokat adja vissza.
+A mentett koordinátákat és a helyszínként beírt `szélesség, hosszúság` alakú
+pontokat közvetlenül használja. A szöveges helyszíneket a város környékén keresi.
+
+Alapértelmezésben a [Photon nyilvános szervere](https://github.com/komoot/photon#demo-server)
+kapja a helykereséshez szükséges neveket és címeket, a
+[FOSSGIS gyalogos OSRM szervere](https://routing.openstreetmap.de/about.html) pedig
+az útvonalhoz szükséges koordinátákat. A backend folyamatonként ütemezi és
+gyorsítótárazza a kéréseket. A nyilvános szolgáltatások kis forgalmú használatra
+valók. Éles, nagyobb forgalomhoz az `.env.example` fájlban szereplő
+`MAP_GEOCODER_URL` és `MAP_WALKING_ROUTE_URL` változókkal saját végpontok
+állíthatók be. A webes kliensben az alaptérkép és forrásmegjelölése a
+`VITE_MAP_TILE_URL` és `VITE_MAP_TILE_ATTRIBUTION` változókkal állítható.

@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { pool } from '../src/db.ts';
 
-const SQL_FILES = ['01_schema.sql', '02_torzsadatok.sql', '03_nevek_migracio.sql', '08_katalogus_bovites_migracio.sql', '09_utikatalogus_migracio.sql'];
+const SQL_FILES = ['01_schema.sql', '02_torzsadatok.sql', '03_nevek_migracio.sql', '04_megosztas_migracio.sql', '05_koltsegarany_migracio.sql', '06_dokumentumok_migracio.sql', '07_megosztott_koltsegkeret_migracio.sql', '08_katalogus_bovites_migracio.sql', '09_utikatalogus_migracio.sql'];
 const sqlDir = new URL('../../adatbazis/', import.meta.url);
 const reset = process.argv.includes('--reset');
 

@@ -1,0 +1,39 @@
+/* Itinera – foglalások és dokumentumok. Előtag: dc-. A panel a document-sheet.css td-sheet stílusait használja. */
+.dc-page { display: grid; gap: 22px; width: 100%; max-width: 760px; margin-inline: auto; padding: 20px 0 40px; }
+.dc-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.dc-title { font-family: var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 600; font-size: clamp(30px, 6vw, 42px); line-height: 1.05; letter-spacing: -0.02em; }
+.dc-head .btn { min-height: 48px; flex: none; }
+.dc-private { display: flex; gap: 10px; align-items: flex-start; }
+.dc-private .icon { flex: none; margin-top: 2px; }
+.dc-list { list-style: none; display: grid; gap: 14px; }
+.dc-card { display: grid; gap: 12px; padding: 18px; border: 1.5px solid var(--edge); box-shadow: var(--sticker); }
+.dc-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.dc-card__top strong { font-size: var(--fs-md); }
+.dc-meta, .dc-note { font-size: var(--fs-sm); color: var(--ink-2); }
+.dc-meta::first-letter { text-transform: uppercase; }
+.dc-offline { flex: none; font-size: 12px; font-weight: 800; }
+.dc-ref { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; border-radius: 14px; border: 1.5px dashed var(--line-strong); background: var(--surface); font: inherit; font-size: 20px; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--ink); text-align: left; cursor: pointer; }
+.dc-ref:hover { border-color: var(--edge); }
+.dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dc-actions .btn { min-height: 44px; }
+.dc-actions .icon-btn { width: 44px; height: 44px; }
+.dc-nofile { font-size: 13px; color: var(--muted); margin-right: auto; }
+.dc-danger { border-color: var(--danger); color: var(--danger); }
+.dc-empty { display: grid; justify-items: start; gap: 10px; padding: 28px; border: 1.5px solid var(--edge); box-shadow: var(--sticker); }
+.dc-empty h3 { font-family: var(--font-display); font-weight: 600; font-size: 24px; }
+.dc-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dc-sheet .field { display: grid; gap: 6px; }
+@media (max-width: 420px) { .dc-row { grid-template-columns: minmax(0, 1fr); } }
+.dc-sheet legend { font-weight: 800; }
+
+.dc-list, .dc-card, .dc-card__top > div, .dc-ref span, .dc-sheet .field { min-width: 0; }
+.dc-card { overflow-wrap: anywhere; }
+.dc-ref .icon { flex: none; }
+.dc-sheet input { min-width: 0; width: 100%; }
+@media (max-width: 480px) {
+  .dc-head { flex-wrap: wrap; }
+  .dc-card__top { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-sheet[open] { animation: none; }
+}

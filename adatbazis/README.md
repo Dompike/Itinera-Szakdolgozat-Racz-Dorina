@@ -306,7 +306,7 @@ Az első megvalósítási döntések 2026 novemberében rögzítve:
 - **Tartozások:** az első verzió a `participant_debts` páronként nettósított eredményét jeleníti meg. A további utalásminimalizálás későbbi fejlesztés.
 - **Kiadások:** egy kiadásnak egy fizetője van. Több fizető esetén az összeget több külön kiadásként kell rögzíteni.
 - **Értesítések:** az első verzió a profil értesítési beállításait tárolja, de tényleges e-mail- vagy push-küldés nem készül.
-- **Térképes helyszínek:** a koordináták opcionálisak és kézzel adhatók meg; az első verzió nem használ külső geokódoló szolgáltatást.
+- **Térképes helyszínek:** a mentett koordináták opcionálisak. A napi programtérkép a szöveges helyszíneket a backend helykereső szolgáltatásával oldja fel.
 - **Árfolyamok:** az összesítés a kézzel karbantartott, adatbázisban tárolt árfolyamokat használja; külső napi frissítés későbbi bővítés.
 - **Úti cél képei:** a katalógus külső kép-URL-t vagy képazonosítót tárol, saját képfeltöltés az első verzióban nincs.
 
@@ -316,7 +316,7 @@ Az első megvalósítási döntések 2026 novemberében rögzítve:
 - [x] **Tartozások egyszerűsítése.** Az első verzió páronként nettósít; további egyszerűsítő algoritmus később készülhet.
 - [x] **Egy kiadás, több fizető?** Az első verzió egy kiadáshoz egy fizetőt kezel; több fizető külön kiadásokkal rögzíthető.
 - [x] **Értesítések küldése.** Az első verzió csak a beállításokat tárolja, tényleges értesítésküldés későbbi feladat.
-- [x] **Térkép-koordináták.** A koordináták opcionálisak és kézzel adhatók meg, külső geokódolás nélkül.
+- [x] **Térkép-koordináták.** A koordináták opcionálisak, a szöveges helyszínek térképes feloldása a backend feladata.
 - [x] **Árfolyamok.** Az első verzió kézzel karbantartott, rögzített árfolyamokat használ.
 - [x] **Az úti cél katalógus tartalma.** A képek külső URL-ként vagy képazonosítóként szerepelnek; saját feltöltés nem készül.
 

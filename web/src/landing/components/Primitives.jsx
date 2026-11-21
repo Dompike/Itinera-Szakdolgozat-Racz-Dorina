@@ -55,14 +55,15 @@ export function imgUrl(id, w = 800) {
 }
 
 /** Fotó tartalék nézettel: ha a kép nem tölt be, a design system „kézírásos” címkéje jelenik meg. */
-export function Media({ imgId, label, alt = '', className = '', w = 800, eager = false }) {
+export function Media({ imgId, src, label, alt = '', className = '', w = 800, eager = false }) {
   const [failed, setFailed] = useState(false);
-  const fallback = !imgId || failed;
+  const imageUrl = src ?? (imgId ? imgUrl(imgId, w) : undefined);
+  const fallback = !imageUrl || failed;
   return (
     <div className={`media ${className} ${fallback ? 'media--fallback' : ''}`.trim()} data-label={label}>
       {!fallback && (
         <img
-          src={imgUrl(imgId, w)}
+          src={imageUrl}
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

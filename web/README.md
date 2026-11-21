@@ -54,7 +54,7 @@ routerfüggőség nélkül működik:
 | `#/generate` | Útiterv generálása |
 | `#/budget` | Költségvetés |
 | `#/map` | Térkép |
-| `#/favorites` | Kedvencek |
+| `#/destinations` | Úticélok |
 | `#/profile` | Profil és beállítások |
 
 A shell tartalmazza a reszponzív oldalsávot, mobilmenüt, felső navigációt,

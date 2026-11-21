@@ -13,7 +13,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx scripts/db-setup.ts",
-    "db:reset": "tsx scripts/db-setup.ts --reset"
+    "db:reset": "tsx scripts/db-setup.ts --reset",
+    "db:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

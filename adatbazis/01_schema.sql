@@ -438,7 +438,7 @@ CREATE TABLE expenses (
   note          text,
   paid_by       uuid          NOT NULL,                -- trip_participants.id
   split_method  varchar(10)   NOT NULL DEFAULT 'equal'
-                  CHECK (split_method IN ('equal', 'exact')),
+                  CONSTRAINT expenses_split_method_check CHECK (split_method IN ('equal', 'exact', 'ratio')),
   stay_id       uuid          REFERENCES stays (id)      ON DELETE SET NULL,
   transport_id  uuid          REFERENCES transports (id) ON DELETE SET NULL,
   created_by    uuid          REFERENCES users (id)      ON DELETE SET NULL,
@@ -467,6 +467,7 @@ CREATE TABLE expense_shares (
   trip_id         uuid          NOT NULL,
   participant_id  uuid          NOT NULL,
   share_amount    numeric(12,2) NOT NULL CHECK (share_amount >= 0),
+  ratio_weight    integer       CHECK (ratio_weight BETWEEN 1 AND 1000000),
   PRIMARY KEY (expense_id, participant_id),
   CONSTRAINT expense_shares_expense_fk FOREIGN KEY (trip_id, expense_id)
     REFERENCES expenses (trip_id, id) ON DELETE CASCADE,
