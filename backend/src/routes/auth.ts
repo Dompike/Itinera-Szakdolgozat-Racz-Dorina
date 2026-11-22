@@ -4,6 +4,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { config } from '../config.ts';
 import { pool } from '../db.ts';
+import { logger } from '../logger.ts';
 import { HttpError } from '../http-error.ts';
 import { clearRefreshCookie, currentUserId, readCookie, requireAuth, signToken } from '../middleware/auth.ts';
 import { parseBody } from '../validation.ts';
@@ -41,7 +42,7 @@ const loginSchema = z.object({
 const refreshSchema = z.object({}).strict();
 const resetRequestSchema = z.object({ email: z.email('Érvénytelen e-mail-cím.').trim().toLowerCase() });
 const resetConfirmSchema = z.object({
-  token: z.string().min(32),
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'A visszaállító link érvénytelen.'),
   password: z.string().min(8, 'A jelszó legalább 8 karakter legyen.').max(72),
 });
 const updateProfileSchema = z.object({
@@ -174,16 +175,60 @@ authRouter.post('/logout', async (req, res) => {
 
 authRouter.post('/password-reset/request', async (req, res) => {
   const input = parseBody(resetRequestSchema, req.body);
-  const { rows } = await pool.query('SELECT id FROM users WHERE lower(email) = $1', [input.email]);
-  if (rows[0]) {
-    const token = randomBytes(32).toString('hex');
-    await pool.query(
-      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
-       VALUES ($1, $2, now() + interval '1 hour')`,
-      [rows[0].id, hashToken(token)],
+  const mail = config.passwordResetMail;
+  if (!mail) throw new HttpError(503, 'Az e-mailes jelszó-visszaállítás jelenleg nem érhető el.');
+
+  const token = randomBytes(32).toString('hex');
+  const client = await pool.connect();
+  let recipient: string | undefined;
+  try {
+    await client.query('BEGIN');
+    const { rows: [user] } = await client.query<{ id: string; email: string }>(
+      'SELECT id, email FROM users WHERE lower(email) = $1 FOR UPDATE', [input.email],
     );
+    if (user) {
+      const { rowCount } = await client.query(
+        `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+         SELECT $1, $2, now() + interval '1 hour'
+         WHERE NOT EXISTS (
+           SELECT 1 FROM password_reset_tokens
+           WHERE user_id = $1 AND created_at > now() - interval '2 minutes'
+         )`,
+        [user.id, hashToken(token)],
+      );
+      if (rowCount) recipient = user.email;
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
-  res.json({ message: 'Ha létezik fiók ezzel az e-mail-címmel, elküldtük a visszaállítási útmutatót.' });
+
+  res.json({ message: 'Ha létezik fiók ezzel az e-mail-címmel, hamarosan megérkezik a visszaállító link.' });
+  if (!recipient) return;
+
+  const link = new URL(mail.url);
+  link.hash = `/reset-password?token=${token}`;
+  // A válasz nem vár a szolgáltatóra, így a kézbesítés ideje nem árulja el, létezik-e a fiók.
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mail.apiKey}`, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: mail.from,
+        to: [recipient],
+        subject: 'Itinera – Jelszó-visszaállítás',
+        text: `Az új jelszavadat ezen a linken adhatod meg:\n\n${link}\n\nA link egy óráig érvényes és egyszer használható. Ha nem te kérted a visszaállítást, hagyd figyelmen kívül ezt a levelet.`,
+      }),
+    });
+    await response.body?.cancel();
+    if (!response.ok) logger.warn('Password reset email rejected', { status: response.status });
+  } catch {
+    logger.warn('Password reset email delivery request failed');
+  }
 });
 
 authRouter.post('/password-reset/confirm', async (req, res) => {
@@ -192,18 +237,26 @@ authRouter.post('/password-reset/confirm', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `SELECT id, user_id FROM password_reset_tokens
-        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
-        FOR UPDATE`,
+      `SELECT users.id AS user_id FROM users
+        JOIN password_reset_tokens AS reset ON reset.user_id = users.id
+        WHERE reset.token_hash = $1 AND reset.used_at IS NULL AND reset.expires_at > now()
+        FOR UPDATE OF users`,
       [hashToken(input.token)],
     );
-    if (!rows[0]) throw new HttpError(400, 'A visszaállító token érvénytelen vagy lejárt.');
-    await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [
+    if (!rows[0]) throw new HttpError(400, 'A visszaállító link érvénytelen vagy lejárt.');
+    const userId = rows[0].user_id;
+    const { rowCount } = await client.query(
+      `UPDATE password_reset_tokens SET used_at = now()
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > clock_timestamp()`,
+      [hashToken(input.token)],
+    );
+    if (!rowCount) throw new HttpError(400, 'A visszaállító link érvénytelen vagy lejárt.');
+    await client.query('UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2', [
       await bcrypt.hash(input.password, BCRYPT_ROUNDS),
-      rows[0].user_id,
+      userId,
     ]);
-    await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE id = $1', [rows[0].id]);
-    await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [rows[0].user_id]);
+    await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
+    await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');

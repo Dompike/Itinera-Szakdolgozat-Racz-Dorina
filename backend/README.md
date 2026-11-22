@@ -67,8 +67,8 @@ Egy kérés útja, például `GET /api/trips`:
 | `POST` | `/api/auth/login` | nem | Bejelentkezés: `{ email, password, rememberMe }` → `{ token, user }`; a refresh token HttpOnly cookie-ba kerül |
 | `POST` | `/api/auth/refresh` | nem | Refresh cookie cseréje új access tokenre |
 | `POST` | `/api/auth/logout` | nem | Refresh token visszavonása és cookie törlése |
-| `POST` | `/api/auth/password-reset/request` | nem | Jelszó-visszaállítás kérése; az első verzió csak a tokenfolyamatot készíti elő |
-| `POST` | `/api/auth/password-reset/confirm` | nem | Jelszó módosítása egyszer használható tokennel |
+| `POST` | `/api/auth/password-reset/request` | nem | Visszaállító link kérése e-mailben, a kérés törzse `{ email }` |
+| `POST` | `/api/auth/password-reset/confirm` | nem | Jelszó módosítása egyszer használható tokennel, a kérés törzse `{ token, password }` |
 | `GET` | `/api/auth/me` | igen | A bejelentkezett felhasználó adatai |
 | `PATCH` | `/api/auth/me` | igen | A profil adatainak frissítése |
 | `DELETE` | `/api/auth/me` | igen | A fiók végleges törlése jelszó ellenőrzésével |
@@ -167,3 +167,9 @@ valók. Éles, nagyobb forgalomhoz az `.env.example` fájlban szereplő
 `MAP_GEOCODER_URL` és `MAP_WALKING_ROUTE_URL` változókkal saját végpontok
 állíthatók be. A webes kliensben az alaptérkép és forrásmegjelölése a
 `VITE_MAP_TILE_URL` és `VITE_MAP_TILE_ATTRIBUTION` változókkal állítható.
+
+## E-mailes jelszó-visszaállítás
+
+A backend `.env` fájljában állítsd be a `PASSWORD_RESET_URL`, `RESEND_API_KEY` és `PASSWORD_RESET_FROM` változókat. A `PASSWORD_RESET_URL` a webes alkalmazás nyitócíme, helyben például `http://localhost:5173/`, éles környezetben HTTPS-cím. A feladó a Resendben hitelesített domainről küldjön. A beállítások mintája a `.env.example` fájlban található.
+
+A link egy óráig érvényes. Sikeres visszaállításkor a fiók korábbi visszaállító linkjei és frissítő tokenjei érvénytelenné válnak. A backend fiókonként kétpercenként küldhet új linket. A Resend küldési hibái a backend naplójában jelennek meg.

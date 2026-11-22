@@ -1,13 +1,95 @@
 import { useEffect, useState } from 'react';
 import { ApiError, tokenStorage } from '../api/client.ts';
-import { login, register } from '../api/auth.ts';
+import { confirmPasswordReset, login, register, requestPasswordReset } from '../api/auth.ts';
 import { Icon, Doodle } from '../components/Graphics.tsx';
 
 export function AuthRequired() {
   return <main className="auth-required"><div className="auth-required__card"><Doodle name="plane" className="doodle auth-required__art" /><p className="eyebrow">AI útitervtervező</p><h1>Az ötleteidhez csak egy fiók hiányzik.</h1><p>Az útiterv generálásához és a tervek mentéséhez jelentkezz be, vagy hozz létre egy ingyenes fiókot.</p><div className="button-row"><a className="btn btn--primary" href="#/register">Fiók létrehozása</a><a className="btn btn--ghost" href="#/login">Bejelentkezés</a></div><a className="link-arrow" href="#/dashboard">Vissza a kezdőoldalra</a></div></main>;
 }
 
-export function AuthScreen({ initialMode }: { initialMode: 'login' | 'register' }) {
+type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
+
+function PasswordResetForm({ reset, token }: { reset: boolean; token: string }) {
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const invalidLink = reset && !/^[a-f0-9]{64}$/.test(token);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get('newPassword') ?? '');
+    if (reset && password !== form.get('passwordConfirm')) {
+      setError('A két megadott jelszó nem egyezik.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = reset
+        ? await confirmPasswordReset(token, password)
+        : await requestPasswordReset(String(form.get('email')));
+      if (reset) {
+        tokenStorage.clear();
+        window.history.replaceState(null, '', '#/reset-password');
+      }
+      setMessage(result.message);
+    } catch (requestError) {
+      setError(requestError instanceof ApiError
+        ? Object.values(requestError.fields ?? {}).flat()[0] ?? requestError.message
+        : 'Nem sikerült kapcsolódni a szerverhez.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="auth-form" onSubmit={submit}>
+      <header className="auth-form__head">
+        <Doodle name="plane" className="doodle auth-form__doodle" />
+        <h1 className="auth-form__title">{reset ? 'Új jelszó megadása' : 'Elfelejtetted a jelszavad?'}</h1>
+        {!message && !invalidLink && <p className="auth-form__lead">
+          {reset ? 'Adj meg egy legalább 8 karakteres új jelszót.' : 'Add meg a fiókod e-mail-címét, hogy visszaállító linket küldhessünk.'}
+        </p>}
+      </header>
+
+      {invalidLink && <p className="form-alert" role="alert">A visszaállító link érvénytelen vagy hiányos.</p>}
+      {error && <p className="form-alert" role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+
+      {!message && !invalidLink && (
+        <>
+          {reset ? (
+            <>
+              <div className="field">
+                <label htmlFor="newPassword">Új jelszó</label>
+                <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required minLength={8} maxLength={72} />
+              </div>
+              <div className="field">
+                <label htmlFor="passwordConfirm">Új jelszó megerősítése</label>
+                <input id="passwordConfirm" name="passwordConfirm" type="password" autoComplete="new-password" required minLength={8} maxLength={72} />
+              </div>
+            </>
+          ) : (
+            <div className="field">
+              <label htmlFor="email">E-mail-cím</label>
+              <input id="email" name="email" type="email" required autoComplete="email" placeholder="nev@pelda.hu" />
+            </div>
+          )}
+          <button className="btn btn--primary btn--lg btn--block" disabled={submitting}>
+            {submitting ? 'Folyamatban…' : reset ? 'Új jelszó mentése' : 'Visszaállító link kérése'}
+          </button>
+        </>
+      )}
+
+      {reset && !message && <p className="auth-form__switch"><a className="link-btn" href="#/forgot-password">Új visszaállító link kérése</a></p>}
+      <p className="auth-form__switch"><a className="link-btn" href="#/login">Vissza a bejelentkezéshez</a></p>
+    </form>
+  );
+}
+
+export function AuthScreen({ initialMode, resetToken = '' }: { initialMode: AuthMode; resetToken?: string }) {
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -107,6 +189,9 @@ export function AuthScreen({ initialMode }: { initialMode: 'login' | 'register' 
             <span className="brand__name">Itinera</span>
           </a>
 
+          {initialMode === 'forgot-password' || initialMode === 'reset-password' ? (
+            <PasswordResetForm reset={initialMode === 'reset-password'} token={resetToken} />
+          ) : (
           <form className="auth-form" onSubmit={submit}>
             <header className="auth-form__head">
               <Doodle name={mode === 'login' ? 'plane' : 'balloon'} className="doodle auth-form__doodle" />
@@ -136,7 +221,7 @@ export function AuthScreen({ initialMode }: { initialMode: 'login' | 'register' 
 
             <div className="field">
               {mode === 'login' ? (
-                <div className="field__label-row"><label htmlFor="password">Jelszó</label><button type="button" className="link-btn" onClick={() => setError('A jelszó-visszaállítás hamarosan elérhető.')}>Elfelejtetted a jelszavad?</button></div>
+                <div className="field__label-row"><label htmlFor="password">Jelszó</label><a className="link-btn" href="#/forgot-password">Elfelejtetted a jelszavad?</a></div>
               ) : <label htmlFor="password">Jelszó</label>}
               <div className="input-group">
                 <input id="password" name="password" type={passwordVisible ? 'text' : 'password'} required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'login' ? 'Legalább 8 karakter' : 'Legalább 8 karakter, egy szám'} />
@@ -188,6 +273,7 @@ export function AuthScreen({ initialMode }: { initialMode: 'login' | 'register' 
               </button>
             </p>
           </form>
+          )}
         </div>
       </section>
     </main>
