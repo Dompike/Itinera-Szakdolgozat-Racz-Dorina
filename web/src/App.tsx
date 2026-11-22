@@ -21,7 +21,7 @@ import { tripDetailTabs } from './pages/tripDetailTabs.ts';
 import { OverviewOnboarding } from './onboarding/OverviewOnboarding.tsx';
 import { GeneratorPage, type GeneratorEntry } from './generator/GeneratorPage.tsx';
 
-type View = 'dashboard' | 'trips' | 'trip-form' | 'trip-detail' | 'generate' | 'budget' | 'map' | 'destinations' | 'profile' | 'login' | 'register' | 'copy-shared';
+type View = 'dashboard' | 'trips' | 'trip-form' | 'trip-detail' | 'generate' | 'budget' | 'map' | 'destinations' | 'profile' | 'login' | 'register' | 'forgot-password' | 'reset-password' | 'copy-shared';
 
 const navigation: { view: View; label: string; icon: IconName; tag?: string }[] = [
   { view: 'dashboard', label: 'Áttekintés', icon: 'compass' },
@@ -47,7 +47,7 @@ function readView(route: string): View {
   if (hash.startsWith('trips/')) return 'trip-detail';
   if (/^budget\/[^/]+$/.test(hash)) return 'budget';
   const value = hash as View;
-  return navigation.some((item) => item.view === value) || ['trip-detail', 'trip-form', 'profile', 'login', 'register', 'copy-shared'].includes(value) ? value : 'dashboard';
+  return navigation.some((item) => item.view === value) || ['trip-detail', 'trip-form', 'profile', 'login', 'register', 'forgot-password', 'reset-password', 'copy-shared'].includes(value) ? value : 'dashboard';
 }
 
 export default function App() {
@@ -167,6 +167,11 @@ export default function App() {
     { view: 'trip-detail' as View, label: 'Utazás részletei' },
     { view: 'profile' as View, label: 'Profil és beállítások' },
   ].find((item) => item.view === view)?.label, [view]);
+
+  if (view === 'forgot-password' || view === 'reset-password') {
+    const resetToken = new URLSearchParams(routeQuery).get('token') ?? '';
+    return <><MockupSprite /><AuthScreen key={route} initialMode={view} resetToken={resetToken} /></>;
+  }
 
   if (!isAuthenticated) {
     if (view === 'login' || view === 'register') return <><MockupSprite /><AuthScreen initialMode={view} /></>;

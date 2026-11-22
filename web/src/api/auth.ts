@@ -73,3 +73,17 @@ export function logout(): Promise<void> {
 export function refreshSession(): Promise<{ token: string }> {
   return apiFetch<{ token: string }>('/api/auth/refresh', { method: 'POST', body: '{}' });
 }
+
+export function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return apiFetch('/api/auth/password-reset/request', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function confirmPasswordReset(token: string, password: string): Promise<{ message: string }> {
+  return apiFetch('/api/auth/password-reset/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  });
+}
