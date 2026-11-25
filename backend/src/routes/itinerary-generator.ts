@@ -28,7 +28,8 @@ itineraryGeneratorRouter.post('/', requireAuth, async (req, res) => {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]);
     const plan = await generateItinerary({ ...input, destination: destination?.name ?? null }, signal);
     if (controller.signal.aborted) return;
-    const catalog = destination ?? requireCatalogDestination(await findCatalogDestination(pool, null, plan.destination, plan.country));
+    const catalog = destination ?? await findCatalogDestination(pool, null, plan.destination, plan.country);
+    if (!catalog) throw new HttpError(422, 'A leírásból felismert úti célt nem sikerült egyeztetni a katalógussal. Válassz úti célt az Úti cél mezőben, majd indítsd újra a generálást.');
     if (!controller.signal.aborted) res.json({ plan: { ...plan, destination: catalog.name, country: catalog.country, destinationSlug: catalog.slug } });
   } catch (error) {
     if (!controller.signal.aborted) throw error;

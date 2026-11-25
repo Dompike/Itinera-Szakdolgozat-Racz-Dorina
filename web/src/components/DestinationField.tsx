@@ -8,7 +8,10 @@ function searchKey(value: string) {
 
 export function matchDestination(destinations: Destination[], name: string, slug?: string | null, country?: string | null) {
   if (slug) return destinations.find((item) => item.slug === slug && item.imageRef?.trim());
-  const matches = destinations.filter((item) => item.imageRef?.trim() && searchKey(item.name) === searchKey(name));
+  const key = searchKey(name);
+  const available = destinations.filter((item) => item.imageRef?.trim());
+  const matches = available.filter((item) => searchKey(item.name) === key);
+  if (!matches.length) return available.find((item) => searchKey(item.slug) === key);
   return matches.length === 1 ? matches[0] : matches.find((item) => searchKey(item.country) === searchKey(country ?? ''));
 }
 
@@ -28,8 +31,8 @@ export function DestinationField({ id, destinations, value, selected, onQuery, o
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const query = selected ? '' : searchKey(value);
-  const matches = destinations.filter(({ imageRef, name, country }) =>
-    imageRef?.trim() && searchKey(`${name} ${country}`).includes(query),
+  const matches = destinations.filter(({ imageRef, name, country, slug }) =>
+    imageRef?.trim() && (searchKey(`${name} ${country}`).includes(query) || searchKey(slug).includes(query)),
   ).sort((a, b) => a.name.localeCompare(b.name, 'hu'));
 
   function select(destination: Destination) {

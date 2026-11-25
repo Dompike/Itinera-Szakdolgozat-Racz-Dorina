@@ -98,7 +98,7 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
       interests: ['history', 'food', 'hidden'],
       pace: user?.pace && Object.hasOwn(PACES, user.pace) ? user.pace as TravelPace : 'balanced',
     };
-    return { fields, auto: entry?.mode === 'generate' ? readInput(fields, {}, undefined).input : null };
+    return { fields, auto: entry?.mode === 'generate' ? readInput(fields, {}, selected).input : null };
   });
   const [fields, setFields] = useState<Fields>(initial.fields);
   const [destinationSlug, setDestinationSlug] = useState(entry?.destinationSlug ?? null);
@@ -223,9 +223,15 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
 
   function fill(prompt: string) {
     const parsed = parseTravelRequest(prompt);
-    setFields((current) => applyParsed({ ...current, prompt }, parsed));
+    setFields((current) => ({
+      ...applyParsed({ ...current, prompt }, parsed),
+      destination: destinationSlug && selectedDestination
+        ? selectedDestination.name
+        : parsed.destination
+          ? matchDestination(destinations, parsed.destination)?.name ?? ''
+          : current.destination,
+    }));
     const chosen = explicit.current;
-    if (parsed.destination) setDestinationSlug(null);
     if (parsed.days || parsed.month >= 0) chosen.startDate = chosen.endDate = true;
     if (parsed.travelers) chosen.travelers = true;
     if (parsed.budget !== undefined || parsed.budgetLevel) chosen.budget = true;
