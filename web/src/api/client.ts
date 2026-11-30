@@ -28,16 +28,57 @@ export class ApiError extends Error {
   }
 }
 
+let refreshing: { rejected: string; promise: Promise<string | null> } | undefined;
+let renewed: { rejected: string; token: string } | undefined;
+
+function renewSession(rejected: string) {
+  const current = tokenStorage.get();
+  if (current !== rejected) {
+    return Promise.resolve(renewed?.rejected === rejected && renewed.token === current ? current : null);
+  }
+  if (refreshing?.rejected === rejected) return refreshing.promise;
+
+  const promise = fetch('/api/auth/refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+    credentials: 'include',
+  }).then(async (response) => {
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (typeof data?.token !== 'string' || !data.token || tokenStorage.get() !== rejected) return null;
+    tokenStorage.set(data.token);
+    renewed = { rejected, token: data.token };
+    return data.token as string;
+  }).catch(() => null).finally(() => {
+    if (refreshing?.promise === promise) refreshing = undefined;
+  });
+  refreshing = { rejected, promise };
+  return promise;
+}
+
+export async function fetchWithSession(path: string, options: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(options.headers);
+  const token = tokenStorage.get();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const request = { ...options, headers, credentials: 'include' as const };
+  const response = await fetch(path, request);
+  const canRefresh = !path.startsWith('/api/auth/') || path === '/api/auth/me' || path === '/api/auth/password/change';
+  if (response.status !== 401 || !token || !canRefresh || options.signal?.aborted) return response;
+
+  const freshToken = await renewSession(token);
+  if (!freshToken || options.signal?.aborted || tokenStorage.get() !== freshToken) return response;
+  headers.set('Authorization', `Bearer ${freshToken}`);
+  return fetch(path, request);
+}
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const token = tokenStorage.get();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-
   let response: Response;
   try {
-    response = await fetch(path, { ...options, headers, credentials: 'include' });
+    response = await fetchWithSession(path, { ...options, headers });
   } catch {
     throw new ApiError(0, 'A szerver nem érhető el. Fut a backend?');
   }
