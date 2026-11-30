@@ -2,6 +2,8 @@
 
 AI-támogatott utazástervező webalkalmazás. Szakdolgozat: *Intelligens utazástervező rendszer fejlesztése nagy nyelvi modellek alkalmazásával* (Rácz Dorina).
 
+**[Az éles Itinera megnyitása](https://itinera-oomd.onrender.com/)**
+
 ## A projekt felépítése
 
 | Mappa | Tartalom | Technológia |
