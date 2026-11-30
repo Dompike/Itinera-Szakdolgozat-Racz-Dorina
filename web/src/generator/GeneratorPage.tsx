@@ -11,7 +11,7 @@ import { ActivityDialog, nextActivityTime, type ActivityDialogState } from '../p
 import { EmptyGeneratorResult, GeneratorLoading, GeneratorResult, LOADING_STEPS } from './GeneratorResult.tsx';
 import { createPlan, updatePlanActivities, type Plan } from './plan.ts';
 import {
-  addDays, applyParsed, CURRENCIES, DEFAULT_PROMPT, diffDays,
+  addDays, applyParsed, catalogPreferences, CURRENCIES, DEFAULT_PROMPT, diffDays,
   INTERESTS, PACES, parseDate, parseTravelRequest, roundBudget, SAMPLES, TRAVEL_STYLES,
 } from './formData.js';
 
@@ -223,30 +223,61 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
     }
   }
 
+  function changeStartDate(startDate: string) {
+    change('startDate', startDate);
+    if (startDate && (!fields.endDate || fields.endDate < startDate)) {
+      explicit.current.endDate = true;
+      setFields((current) => ({ ...current, endDate: startDate }));
+    }
+    setErrors((current) => ({ ...current, endDate: undefined }));
+  }
+
   function fill(prompt: string) {
-    const parsed = parseTravelRequest(prompt);
+    const parsed = parseTravelRequest(prompt, destinations);
     const locked = { ...manual.current };
+    const preserveDestination = Boolean(destinationSlug && selectedDestination && (locked.destination || entry?.destinationSlug === destinationSlug));
+    const recognizedDestination = parsed.destination
+      ? matchDestination(destinations, parsed.destination, parsed.destinationSlug)
+      : undefined;
+    const destination = preserveDestination || !parsed.destination ? selectedDestination : recognizedDestination;
+    const suggested = catalogPreferences(parsed, destination);
+    const style = parsed.style ?? suggested.style;
+    const interests = parsed.interests.length ? parsed.interests : suggested.interests;
+    if (!preserveDestination && parsed.destination) setDestinationSlug(recognizedDestination?.slug ?? null);
     setFields((current) => {
-      const next: Fields = applyParsed({ ...current, prompt }, parsed);
-      next.destination = destinationSlug && selectedDestination
-        ? selectedDestination.name
-        : parsed.destination
-          ? matchDestination(destinations, parsed.destination)?.name ?? ''
-          : current.destination;
+      const next: Fields = applyParsed({ ...current, prompt }, { ...parsed, style, interests });
+      next.destination = !preserveDestination && parsed.destination
+        ? recognizedDestination?.name ?? ''
+        : current.destination;
       const preserved = Object.fromEntries(
         Object.keys(locked).filter((key) => key !== 'prompt' && key !== 'destination')
           .map((key) => [key, current[key as keyof Fields]]),
       );
-      return { ...next, ...preserved };
+      const filled = { ...next, ...preserved };
+      if (filled.startDate && filled.endDate && filled.endDate < filled.startDate) {
+        if (locked.endDate) filled.startDate = filled.endDate;
+        else filled.endDate = filled.startDate;
+      }
+      return filled;
     });
     const chosen = explicit.current;
-    if (parsed.days || parsed.month >= 0) chosen.startDate = chosen.endDate = true;
+    const hasDates = parsed.dateRange || (parsed.dateRange === undefined && (parsed.days || parsed.month >= 0));
+    if (hasDates) chosen.startDate = chosen.endDate = true;
     if (parsed.travelers) chosen.travelers = true;
     if (parsed.budget !== undefined || parsed.budgetLevel) chosen.budget = true;
-    if (parsed.style) chosen.style = true;
+    if (style) chosen.style = true;
     if (parsed.pace) chosen.pace = true;
-    if (parsed.interests.length) chosen.interests = true;
-    setChips(parsed.chips);
+    if (interests.length) chosen.interests = true;
+    const filledDestination = recognizedDestination
+      && (!preserveDestination || selectedDestination?.slug === recognizedDestination.slug);
+    const chips = parsed.chips.filter((chip) => !chip.startsWith('Úti cél:') || filledDestination);
+    if (style && !locked.style) {
+      chips.push(`Stílus: ${TRAVEL_STYLES[style as TravelStyle].label}${parsed.style ? '' : ' (katalógus)'}`);
+    }
+    if (!locked.interests) {
+      chips.push(...interests.map((key) => `${INTERESTS[key as keyof typeof INTERESTS]}${parsed.interests.length ? '' : ' (katalógus)'}`));
+    }
+    setChips(chips);
     setErrors({});
     setGenerationError('');
   }
@@ -364,7 +395,7 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
           <textarea id="gen-prompt" name="prompt" rows={4} maxLength={600} value={fields.prompt} onChange={(event) => change('prompt', event.currentTarget.value)} />
           <div className="prompt-autofill">
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => fill(fields.prompt)}><Icon name="sliders" className="icon icon--sm" />Mezők kitöltése a leírásból</button>
-            <span className="field-help">A szövegben felismert adatokat (úti cél, időtartam, létszám, keret) átvezeti az alábbi mezőkbe.</span>
+            <span className="field-help">A leírásból a stílust és az érdeklődési köröket is kitölti. Ha ezek hiányoznak, az úti cél katalógusleírásából ad javaslatot.</span>
           </div>
           <div className="parsed" id="gen-parsed" hidden={chips === null} aria-live="polite">
             {chips && (chips.length ? <>
@@ -393,10 +424,11 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
             />
           </div>
           <Field name="startDate" id="gen-start" label="Utazás kezdete" error={errors.startDate}>
-            <input {...fieldProps('startDate', 'gen-start')} type="date" />
+            <input {...fieldProps('startDate', 'gen-start')} type="date"
+              onChange={(event) => changeStartDate(event.currentTarget.value)} />
           </Field>
           <Field name="endDate" id="gen-end" label="Utazás vége" error={errors.endDate}>
-            <input {...fieldProps('endDate', 'gen-end')} type="date" />
+            <input {...fieldProps('endDate', 'gen-end')} type="date" min={fields.startDate || undefined} />
           </Field>
           <Field name="travelers" id="gen-travelers" label="Utazók száma" error={errors.travelers}>
             <div className="stepper">

@@ -3,9 +3,10 @@ import type { Destination } from '../api/destinations.ts';
 export const monthNames = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
 export const monthInitials = ['J', 'F', 'M', 'Á', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
-/** Ékezet- és kisbetű-független összehasonlításhoz (keresés). */
+/** Egységes írásmód a katalógus keresőmezőihez. */
 export const normalizeText = (text: string) =>
-  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('hu');
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('hu')
+    .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 const monthPattern = new RegExp(monthNames.join('|'), 'g');
 
