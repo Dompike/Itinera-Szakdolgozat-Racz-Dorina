@@ -30,8 +30,18 @@ export async function findCatalogDestination(db: typeof pool | PoolClient, slug?
 
   const key = destinationKey(name ?? '');
   const canonical = Object.hasOwn(aliases, key) ? aliases[key] : key;
-  const matches = rows.filter((row) => destinationKey(row.name) === canonical);
-  return matches.length === 1 ? matches[0] : matches.find((row) => destinationKey(row.country) === destinationKey(country ?? ''));
+  const nameMatches = rows.filter((row) => destinationKey(row.name) === canonical);
+  if (nameMatches.length === 1) return nameMatches[0];
+  if (nameMatches.length > 1) {
+    const countryMatches = nameMatches.filter((row) => destinationKey(row.country) === destinationKey(country ?? ''));
+    return countryMatches.length === 1 ? countryMatches[0] : undefined;
+  }
+  const alternateMatches = rows.filter((row) => {
+    const labels = [row.name, row.slug];
+    return labels.some((label) => [label, `${label}, ${row.country}`, `${label} (${row.country})`]
+      .some((variant) => destinationKey(variant) === canonical));
+  });
+  return alternateMatches.length === 1 ? alternateMatches[0] : undefined;
 }
 
 export function requireCatalogDestination(destination: CatalogDestination | undefined) {

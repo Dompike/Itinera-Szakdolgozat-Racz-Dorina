@@ -98,7 +98,7 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
       interests: ['history', 'food', 'hidden'],
       pace: user?.pace && Object.hasOwn(PACES, user.pace) ? user.pace as TravelPace : 'balanced',
     };
-    return { fields, auto: entry?.mode === 'generate' ? readInput(fields, {}, undefined).input : null };
+    return { fields, auto: entry?.mode === 'generate' ? readInput(fields, {}, selected).input : null };
   });
   const [fields, setFields] = useState<Fields>(initial.fields);
   const [destinationSlug, setDestinationSlug] = useState(entry?.destinationSlug ?? null);
@@ -113,6 +113,7 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
   const [notice, setNotice] = useState<{ id: number; data: Notice } | null>(null);
   const [dialog, setDialog] = useState<ActivityDialogState | null>(null);
   const explicit = useRef<ExplicitFields>({});
+  const manual = useRef<Partial<Record<keyof Fields, boolean>>>({});
   const activeRequest = useRef<AbortController | null>(null);
   const resultRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -212,6 +213,7 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
   }, [hasResult]);
 
   function change<K extends keyof Fields>(key: K, value: Fields[K]) {
+    manual.current[key] = true;
     setFields((current) => ({ ...current, [key]: value }));
     if (key in errors) setErrors((current) => ({ ...current, [key]: undefined }));
     if (generationError) setGenerationError('');
@@ -223,9 +225,21 @@ export function GeneratorPage({ user, destinations, entry, prefill, onSaved }: {
 
   function fill(prompt: string) {
     const parsed = parseTravelRequest(prompt);
-    setFields((current) => applyParsed({ ...current, prompt }, parsed));
+    const locked = { ...manual.current };
+    setFields((current) => {
+      const next: Fields = applyParsed({ ...current, prompt }, parsed);
+      next.destination = destinationSlug && selectedDestination
+        ? selectedDestination.name
+        : parsed.destination
+          ? matchDestination(destinations, parsed.destination)?.name ?? ''
+          : current.destination;
+      const preserved = Object.fromEntries(
+        Object.keys(locked).filter((key) => key !== 'prompt' && key !== 'destination')
+          .map((key) => [key, current[key as keyof Fields]]),
+      );
+      return { ...next, ...preserved };
+    });
     const chosen = explicit.current;
-    if (parsed.destination) setDestinationSlug(null);
     if (parsed.days || parsed.month >= 0) chosen.startDate = chosen.endDate = true;
     if (parsed.travelers) chosen.travelers = true;
     if (parsed.budget !== undefined || parsed.budgetLevel) chosen.budget = true;
