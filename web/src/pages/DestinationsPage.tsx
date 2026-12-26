@@ -44,7 +44,7 @@ export function DestinationsPage({ destinations, loading, loadError, onDestinati
     return {
       destination, months, cost, tier: costTierOf(cost, tiers),
       inSeasonNow: months?.has(currentMonth) ?? false,
-      search: normalizeText(`${destination.name} ${destination.country} ${destination.tagline ?? ''}`),
+      search: normalizeText(`${destination.name} ${destination.country} ${destination.slug} ${destination.tagline ?? ''}`),
     };
   }), [destinations, tiers, currentMonth]);
 

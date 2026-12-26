@@ -94,7 +94,6 @@ export function Dashboard({ data, firstName, onDestinationFavoriteUpdated }: { d
           <div className="quick-grid">
             <a href="#/trips" className="quick-link"><Icon name="suitcase" /><span>Utazásaim</span></a>
             <a href="#/budget" className="quick-link"><Icon name="wallet" /><span>Kiadások és keretek</span></a>
-            <a href="#/map" className="quick-link"><Icon name="map" /><span>Térképnézet</span></a>
             {featuredTrip
               ? <a href={`#/trips/${featuredTrip.id}/packing`} className="quick-link"><Icon name="checklist" /><span>Csomaglista</span></a>
               : <button type="button" className="quick-link" onClick={() => setPackingNotice((current) => current + 1)}><Icon name="checklist" /><span>Csomaglista</span></button>}

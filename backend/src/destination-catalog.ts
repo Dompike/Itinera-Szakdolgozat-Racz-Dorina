@@ -7,7 +7,8 @@ export type CatalogDestination = { id: string; slug: string; name: string; count
 export const catalogDestinationRequired = 'Válassz egy fényképes úti célt az Itinera katalógusából.';
 
 function destinationKey(text: string) {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/[\s-]+/g, ' ');
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 const aliases: Readonly<Record<string, string>> = {
@@ -30,18 +31,17 @@ export async function findCatalogDestination(db: typeof pool | PoolClient, slug?
 
   const key = destinationKey(name ?? '');
   const canonical = Object.hasOwn(aliases, key) ? aliases[key] : key;
-  const nameMatches = rows.filter((row) => destinationKey(row.name) === canonical);
-  if (nameMatches.length === 1) return nameMatches[0];
-  if (nameMatches.length > 1) {
-    const countryMatches = nameMatches.filter((row) => destinationKey(row.country) === destinationKey(country ?? ''));
-    return countryMatches.length === 1 ? countryMatches[0] : undefined;
-  }
-  const alternateMatches = rows.filter((row) => {
-    const labels = [row.name, row.slug];
-    return labels.some((label) => [label, `${label}, ${row.country}`, `${label} (${row.country})`]
-      .some((variant) => destinationKey(variant) === canonical));
+  const matches = rows.filter((row) => {
+    const rowCountry = destinationKey(row.country);
+    return [row.name, row.slug].some((label) => {
+      const labelKey = destinationKey(label);
+      return labelKey === canonical || `${labelKey} ${rowCountry}` === canonical;
+    });
   });
-  return alternateMatches.length === 1 ? alternateMatches[0] : undefined;
+  if (matches.length === 1) return matches[0];
+  const countryKey = destinationKey(country ?? '');
+  const countryMatches = matches.filter((row) => destinationKey(row.country) === countryKey);
+  return countryMatches.length === 1 ? countryMatches[0] : undefined;
 }
 
 export function requireCatalogDestination(destination: CatalogDestination | undefined) {

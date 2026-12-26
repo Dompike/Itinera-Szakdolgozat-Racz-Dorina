@@ -230,6 +230,9 @@ tripsRouter.get('/:id', async (req, res) => {
             COALESCE(linked.image_ref, matched.image_ref) AS "imageRef",
             CASE WHEN matched.image_ref IS NOT NULL THEN matched.image_alt ELSE linked.image_alt END AS "imageAlt",
             a.role, a.participant_id AS "currentParticipantId",
+            EXISTS (
+              SELECT 1 FROM favorite_trips f WHERE f.user_id = $1 AND f.trip_id = o.id
+            ) AS favorite,
             o.budget * COALESCE((
               SELECT er.rate_to_huf FROM exchange_rates er
                WHERE er.currency_code = o.currency
@@ -328,16 +331,19 @@ tripsRouter.get('/:id', async (req, res) => {
 
 tripsRouter.put('/:id/favorite', async (req, res) => {
   const { rows } = await pool.query(
-    `INSERT INTO favorite_trips (user_id, trip_id)
-     SELECT $1, o.id FROM trip_overview o
-     JOIN user_trip_access a ON a.trip_id = o.id AND a.user_id = $1
-     WHERE o.id = $2
-     ON CONFLICT DO NOTHING
-     RETURNING trip_id`,
+    `WITH accessible_trip AS (
+       SELECT trip_id FROM user_trip_access WHERE user_id = $1 AND trip_id = $2
+     ), added AS (
+       INSERT INTO favorite_trips (user_id, trip_id)
+       SELECT $1, trip_id FROM accessible_trip
+       ON CONFLICT DO NOTHING
+       RETURNING trip_id
+     )
+     SELECT EXISTS (SELECT 1 FROM added) AS created FROM accessible_trip`,
     [currentUserId(res), req.params.id],
   );
   if (!rows[0]) throw new HttpError(404, 'Az utazás nem található.');
-  res.status(201).json({ favorite: true });
+  res.status(rows[0].created ? 201 : 200).json({ favorite: true });
 });
 
 tripsRouter.delete('/:id/favorite', async (req, res) => {

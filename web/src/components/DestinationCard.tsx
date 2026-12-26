@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { destinationImageUrl, fallbackDestinationImage } from '../utils/destinationImage.ts';
 import { monthInitials, monthNames } from '../utils/destinationInsights.ts';
 import { Icon, InkStamp } from './Graphics.tsx';
@@ -21,10 +22,18 @@ export function DestinationCard({ slug, name, country, tagline, season, months, 
   newTripHref: string;
   onAiPlan: () => void;
 }) {
+  const [failedImage, setFailedImage] = useState<string>();
+  const photo = destinationImageUrl(image, 700);
+  const showPhoto = photo && photo !== failedImage;
+
   return (
     <article className="inspo-card dest-card">
       <div className="postage inspo-card__stamp">
-        <div className="media inspo-card__media"><img src={destinationImageUrl(image ?? fallbackDestinationImage, 700)} alt={image ? imageAlt ?? `${name} látképe` : ''} loading="lazy" /></div>
+        <div className="media inspo-card__media">
+          <img src={showPhoto ? photo : destinationImageUrl(fallbackDestinationImage, 700)}
+            alt={showPhoto ? imageAlt ?? `${name} látképe` : ''} loading="lazy"
+            onError={showPhoto ? () => setFailedImage(photo) : undefined} />
+        </div>
         <span className="inspo-card__value">{price}</span>
         {inSeasonNow && <span className="chip chip--photo dest-card__badge"><Icon name="sun" className="icon" />Most ideális</span>}
         <button type="button" data-destination-slug={slug} disabled={favoritePending} onClick={onFavorite}

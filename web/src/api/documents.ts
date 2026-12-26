@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, tokenStorage } from './client.ts';
+import { ApiError, apiFetch, fetchWithSession, tokenStorage } from './client.ts';
 
 export const documentAccept = '.pdf,.jpg,.jpeg,.png,.gif,.webp';
 
@@ -49,8 +49,7 @@ export function deleteDocument(tripId: string, id: string) {
 export async function downloadDocument(tripId: string, doc: TripDocument) {
   const token = tokenStorage.get();
   if (!token || !doc.fileName) throw new ApiError(401, 'A fájl letöltéséhez jelentkezz be.');
-  const response = await fetch(`${pathFor(tripId)}/${encodeURIComponent(doc.id)}/file`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const response = await fetchWithSession(`${pathFor(tripId)}/${encodeURIComponent(doc.id)}/file`, {
     cache: 'no-store',
   });
   if (!response.ok) throw new ApiError(response.status, 'A fájl nem tölthető le.');

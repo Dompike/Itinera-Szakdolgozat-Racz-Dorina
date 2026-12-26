@@ -2112,7 +2112,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .trip-card:nth-child(3n+2) > .tape { background: repeating-linear-gradient(-45deg, var(--tape-stripe) 0 6px, transparent 6px 12px), var(--tape-sky); transform: translateX(-50%) rotate(2deg); }
 .trip-card:nth-child(3n) > .tape { background: repeating-linear-gradient(-45deg, var(--tape-stripe) 0 6px, transparent 6px 12px), var(--tape-rose); }
 .trip-card__media { aspect-ratio: 16 / 11; max-width: 100%; border-radius: 2px; }
-.trip-card__badges { position: absolute; top: 24px; left: 24px; right: 24px; z-index: 2; display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; }
+.trip-card__badges { position: absolute; top: 24px; left: 24px; right: 24px; z-index: 2; display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; pointer-events: none; }
 .trip-card__body { padding: 14px 6px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .trip-card__title { font-family: var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 600; font-size: 21px; line-height: 1.15; }
 .trip-card__title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
@@ -2122,6 +2122,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .trip-card__foot {
   position: relative;
   z-index: 2;
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2131,8 +2132,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   border-top: 1.5px dashed var(--line-strong);
 }
 .trip-card__foot-label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
-.trip-card__actions { display: flex; gap: 2px; }
-.trip-card__fav { position: relative; z-index: 2; }
+.trip-card__actions { display: flex; gap: 2px; pointer-events: auto; }
+.trip-card__fav { position: relative; z-index: 2; pointer-events: auto; }
 .trip-create-form { display: grid; gap: 18px; padding: 22px; }
 .trip-create-form .button-row { justify-content: flex-end; }
 
@@ -2210,7 +2211,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .trip-hero__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .trip-hero__back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--on-photo); padding: 7px 12px 7px 9px; border-radius: var(--r-pill); background: var(--photo-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 0; }
 .trip-hero__back:hover { background: var(--photo-glass-strong); color: var(--photo-glass-ink); }
-.trip-hero__actions { display: flex; align-items: center; gap: 8px; }
+.trip-hero__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.trip-hero__content:has(#trip-actions) { z-index: 4; }
 .trip-hero__title { font-family: var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 600; font-size: clamp(30px, 3.8vw, 48px); line-height: 1.02; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .trip-hero__dest { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 600; color: var(--on-photo); margin-top: 4px; }
 .trip-hero__facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

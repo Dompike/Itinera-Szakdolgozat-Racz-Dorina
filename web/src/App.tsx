@@ -1,7 +1,7 @@
 import { destinationImageUrl, fallbackDestinationImage } from './utils/destinationImage.ts';
 import { CopySharedTrip } from './shared/CopySharedTrip.tsx';
 import { EmptyState } from './components/Panels.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { ApiError, tokenStorage } from './api/client.ts';
 import { getCurrentUser, logout, type User } from './api/auth.ts';
 import { getDestinations } from './api/destinations.ts';
@@ -21,14 +21,13 @@ import { tripDetailTabs } from './pages/tripDetailTabs.ts';
 import { OverviewOnboarding } from './onboarding/OverviewOnboarding.tsx';
 import { GeneratorPage, type GeneratorEntry } from './generator/GeneratorPage.tsx';
 
-type View = 'dashboard' | 'trips' | 'trip-form' | 'trip-detail' | 'generate' | 'budget' | 'map' | 'destinations' | 'profile' | 'login' | 'register' | 'forgot-password' | 'reset-password' | 'copy-shared';
+type View = 'dashboard' | 'trips' | 'trip-form' | 'trip-detail' | 'generate' | 'budget' | 'destinations' | 'profile' | 'login' | 'register' | 'forgot-password' | 'reset-password' | 'copy-shared';
 
 const navigation: { view: View; label: string; icon: IconName; tag?: string }[] = [
   { view: 'dashboard', label: 'Áttekintés', icon: 'compass' },
   { view: 'trips', label: 'Utazásaim', icon: 'suitcase' },
   { view: 'generate', label: 'Útiterv generálása', icon: 'sparkle', tag: 'AI' },
   { view: 'budget', label: 'Költségvetés', icon: 'wallet' },
-  { view: 'map', label: 'Térkép', icon: 'map' },
   { view: 'destinations', label: 'Úticélok', icon: 'pin' },
 ];
 
@@ -263,7 +262,9 @@ export default function App() {
           : <ViewContent view={view} destinationSlug={destinationSlug} onPlanDestination={openDestinationPlanner} onGenerate={openGenerator} onTripUpdated={(updated) => setDashboardData((current) => ({
               ...current, trips: current.trips.map((trip) => trip.id === updated.id
                 ? { ...trip, totalSpent: updated.totalSpent, totalSpentHuf: updated.totalSpentHuf } : trip),
-            }))} tripId={tripId} tripTab={tripTab} dashboardData={dashboardData} firstName={firstName} onUserUpdated={(user) => setDashboardData((current) => ({ ...current, user }))} onDestinationFavoriteUpdated={updateDestinationFavorite} onTripsUpdated={(trips) => setDashboardData((current) => ({ ...current, trips }))} />}</main>
+            }))} tripId={tripId} tripTab={tripTab} dashboardData={dashboardData} firstName={firstName} onUserUpdated={(user) => setDashboardData((current) => ({ ...current, user }))} onDestinationFavoriteUpdated={updateDestinationFavorite} onTripsUpdated={(update) => setDashboardData((current) => ({
+              ...current, trips: typeof update === 'function' ? update(current.trips) : update,
+            }))} />}</main>
       </div>
       <nav className="bottom-nav" aria-label="Mobil navigáció">
         {mobileNavigation.map((item) => (
@@ -278,7 +279,7 @@ export default function App() {
   );
 }
 
-function ViewContent({ view, destinationSlug, onPlanDestination, tripId, tripTab, dashboardData, firstName, onGenerate, onUserUpdated, onDestinationFavoriteUpdated, onTripsUpdated, onTripUpdated }: { view: View; destinationSlug: string | null; onPlanDestination: (prompt: string, slug: string) => void; tripId?: string; tripTab?: string; dashboardData: DashboardData; firstName: string; onGenerate: (prompt: string) => void; onUserUpdated: (user: User) => void; onDestinationFavoriteUpdated: (slug: string, favorite: boolean) => void; onTripsUpdated: (trips: Trip[]) => void; onTripUpdated: (trip: Trip) => void }) {
+function ViewContent({ view, destinationSlug, onPlanDestination, tripId, tripTab, dashboardData, firstName, onGenerate, onUserUpdated, onDestinationFavoriteUpdated, onTripsUpdated, onTripUpdated }: { view: View; destinationSlug: string | null; onPlanDestination: (prompt: string, slug: string) => void; tripId?: string; tripTab?: string; dashboardData: DashboardData; firstName: string; onGenerate: (prompt: string) => void; onUserUpdated: (user: User) => void; onDestinationFavoriteUpdated: (slug: string, favorite: boolean) => void; onTripsUpdated: Dispatch<SetStateAction<Trip[]>>; onTripUpdated: (trip: Trip) => void }) {
   if (view === 'dashboard') {
     const dashboard = <Dashboard data={dashboardData} firstName={firstName} onDestinationFavoriteUpdated={onDestinationFavoriteUpdated} />;
     if (dashboardData.loading || dashboardData.error || !dashboardData.user) return dashboard;
@@ -307,9 +308,6 @@ function ViewContent({ view, destinationSlug, onPlanDestination, tripId, tripTab
     return <TripFormPage key={destinationSlug ?? 'new'} initialDestination={destination}
       destinations={dashboardData.destinations} onTripsUpdated={onTripsUpdated} />;
   }
-  if (view === 'trip-detail') return <TripDetailPage key={tripId} tripId={tripId ?? ''} requestedTab={tripTab} homeCity={dashboardData.user?.homeCity} onTripUpdated={onTripUpdated} />;
-  const item = navigation.find((entry) => entry.view === view);
-  const label = item?.label ?? 'Profil és beállítások';
-  return <section className="view"><header className="view-head"><div><p className="eyebrow">Itinera</p><h1 className="view-title">{label}</h1></div></header><EmptyState art={<Icon name={item?.icon ?? 'sliders'} />} title="Ez a nézet hamarosan elkészül"
-    actions={<a className="btn btn--primary" href="#/dashboard">Vissza az áttekintéshez</a>} /></section>;
+  if (view === 'trip-detail') return <TripDetailPage key={tripId} tripId={tripId ?? ''} requestedTab={tripTab} homeCity={dashboardData.user?.homeCity} onTripUpdated={onTripUpdated} onTripsUpdated={onTripsUpdated} />;
+  return null;
 }

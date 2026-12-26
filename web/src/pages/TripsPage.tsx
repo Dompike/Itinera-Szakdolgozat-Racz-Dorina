@@ -1,11 +1,11 @@
 import { destinationImageUrl } from '../utils/destinationImage.ts';
 import { EmptyState } from '../components/Panels.tsx';
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { deleteTrip, setTripFavorite } from '../api/trips.ts';
 import { type Trip } from '../api/trips.ts';
 import { Icon, Doodle } from '../components/Graphics.tsx';
 
-export function TripsPage({ trips, onTripsUpdated }: { trips: Trip[]; onTripsUpdated: (trips: Trip[]) => void }) {
+export function TripsPage({ trips, onTripsUpdated }: { trips: Trip[]; onTripsUpdated: Dispatch<SetStateAction<Trip[]>> }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | Trip['status']>('all');
   const [sort, setSort] = useState('date-asc');
@@ -53,13 +53,13 @@ export function TripsPage({ trips, onTripsUpdated }: { trips: Trip[]; onTripsUpd
 
   const toggleFavorite = async (trip: Trip) => {
     await setTripFavorite(trip.id, !trip.favorite);
-    onTripsUpdated(trips.map((item) => item.id === trip.id ? { ...item, favorite: !item.favorite } : item));
+    onTripsUpdated((current) => current.map((item) => item.id === trip.id ? { ...item, favorite: !trip.favorite } : item));
   };
 
   const removeTrip = async (trip: Trip) => {
     if (!window.confirm(`Biztosan törölöd ezt az utazást: ${trip.name}?`)) return;
     await deleteTrip(trip.id);
-    onTripsUpdated(trips.filter((item) => item.id !== trip.id));
+    onTripsUpdated((current) => current.filter((item) => item.id !== trip.id));
   };
 
   return (
@@ -94,27 +94,18 @@ export function TripsPage({ trips, onTripsUpdated }: { trips: Trip[]; onTripsUpd
       ) : (
         <div className="trip-grid">
           {filteredTrips.map((trip) => (
-            <article
-              className="trip-card"
-              key={trip.id}
-              role="link"
-              tabIndex={0}
-              onClick={(event) => {
-                if ((event.target as HTMLElement).closest('button')) return;
-                window.location.hash = `#/trips/${trip.id}/overview`;
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  window.location.hash = `#/trips/${trip.id}/overview`;
-                }
-              }}
-            >
+            <article className="trip-card" key={trip.id}>
               <span className="tape" aria-hidden="true" />
               <div className="media trip-card__media"><img src={destinationImageUrl(tripImage(trip), 800)} alt={`${trip.destinationName} látképe`} /></div>
               <div className="trip-card__badges"><button type="button" className={`icon-btn icon-btn--photo icon-btn--sm trip-card__fav${trip.favorite ? ' is-on' : ''}`} aria-pressed={trip.favorite} aria-label={trip.favorite ? 'Eltávolítás a kedvencek közül' : 'Megjelölés kedvencként'} onClick={() => void toggleFavorite(trip)}><Icon name="star" /></button></div>
               <div className="trip-card__body"><h3 className="trip-card__title"><a href={`#/trips/${trip.id}/overview`}>{trip.name}</a></h3><p className="trip-card__dest"><Icon name="pin" className="icon" />{[trip.destinationName, trip.country].filter(Boolean).join(', ')}</p></div>
-              <div className="trip-card__foot"><span className="trip-card__foot-label"><Icon name="calendar" className="icon icon--sm" />{formatRange(trip)}</span><div className="trip-card__actions"><button type="button" className="icon-btn icon-btn--sm has-tip" aria-label={`${trip.name} szerkesztése`} data-tip="Szerkesztés" disabled><Icon name="edit" /></button><button type="button" className="icon-btn icon-btn--sm icon-btn--danger has-tip" aria-label={`${trip.name} törlése`} data-tip="Törlés" onClick={() => void removeTrip(trip)}><Icon name="trash" /></button></div></div>
+              <div className="trip-card__foot">
+                <span className="trip-card__foot-label"><Icon name="calendar" className="icon icon--sm" />{formatRange(trip)}</span>
+                <div className="trip-card__actions">
+                  {(trip.role === 'owner' || trip.role === 'editor') && <a href={`#/trips/${trip.id}/edit`} className="icon-btn icon-btn--sm has-tip" aria-label={`${trip.name} szerkesztése`} data-tip="Szerkesztés"><Icon name="edit" /></a>}
+                  {trip.role === 'owner' && <button type="button" className="icon-btn icon-btn--sm icon-btn--danger has-tip" aria-label={`${trip.name} törlése`} data-tip="Törlés" onClick={() => void removeTrip(trip)}><Icon name="trash" /></button>}
+                </div>
+              </div>
             </article>
           ))}
         </div>

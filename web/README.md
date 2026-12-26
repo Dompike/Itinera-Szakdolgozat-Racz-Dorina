@@ -53,14 +53,12 @@ routerfüggőség nélkül működik:
 | `#/trips` | Utazásaim |
 | `#/generate` | Útiterv generálása |
 | `#/budget` | Költségvetés |
-| `#/map` | Térkép |
+| `#/trips/<id>/map` | Az adott utazás napi programtérképe |
 | `#/destinations` | Úticélok |
 | `#/profile` | Profil és beállítások |
 
 A shell tartalmazza a reszponzív oldalsávot, mobilmenüt, felső navigációt,
-profil-linket, téma-váltást, üres állapotokat és a dashboard rendszerállapot
-ellenőrzését. A további nézetek helyén ideiglenes, egyértelmű üres állapot
-jelenik meg, amelyet a későbbi funkciófeladatok töltenek fel.
+profilt, témaváltást és üres állapotokat.
 
 Bejelentkezés nélkül a `#/dashboard` a `src/landing/` alatt található nyilvános
 kezdőoldalt jeleníti meg. Az AI-bemutató előre elkészített mintákból vendégként

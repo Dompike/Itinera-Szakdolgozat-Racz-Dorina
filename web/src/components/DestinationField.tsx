@@ -1,18 +1,18 @@
 import { useId, useState } from 'react';
 import type { Destination } from '../api/destinations.ts';
+import { normalizeText } from '../utils/destinationInsights.ts';
 import { Icon } from './Graphics.tsx';
-
-function searchKey(value: string) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('hu').trim().replace(/[\s-]+/g, ' ');
-}
 
 export function matchDestination(destinations: Destination[], name: string, slug?: string | null, country?: string | null) {
   if (slug) return destinations.find((item) => item.slug === slug && item.imageRef?.trim());
-  const key = searchKey(name);
-  const available = destinations.filter((item) => item.imageRef?.trim());
-  const matches = available.filter((item) => searchKey(item.name) === key);
-  if (!matches.length) return available.find((item) => searchKey(item.slug) === key);
-  return matches.length === 1 ? matches[0] : matches.find((item) => searchKey(item.country) === searchKey(country ?? ''));
+  const key = normalizeText(name);
+  if (!key) return undefined;
+  const matches = destinations.filter((item) => item.imageRef?.trim()
+    && [item.name, item.slug].some((label) => normalizeText(label) === key || normalizeText(`${label} ${item.country}`) === key));
+  if (matches.length === 1) return matches[0];
+  const countryKey = normalizeText(country ?? '');
+  const countryMatches = matches.filter((item) => normalizeText(item.country) === countryKey);
+  return countryMatches.length === 1 ? countryMatches[0] : undefined;
 }
 
 export const destinationSelectionError = 'Válassz egy fényképes úti célt a katalógusból.';
@@ -30,10 +30,12 @@ export function DestinationField({ id, destinations, value, selected, onQuery, o
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const query = selected ? '' : searchKey(value);
-  const matches = destinations.filter(({ imageRef, name, country, slug }) =>
-    imageRef?.trim() && (searchKey(`${name} ${country}`).includes(query) || searchKey(slug).includes(query)),
-  ).sort((a, b) => a.name.localeCompare(b.name, 'hu'));
+  const queryWords = selected ? [] : normalizeText(value).split(' ').filter(Boolean);
+  const matches = destinations.filter(({ imageRef, name, country, slug }) => {
+    if (!imageRef?.trim()) return false;
+    const searchable = normalizeText(`${name} ${country} ${slug}`);
+    return queryWords.every((word) => searchable.includes(word));
+  }).sort((a, b) => a.name.localeCompare(b.name, 'hu'));
 
   function select(destination: Destination) {
     onSelect(destination);

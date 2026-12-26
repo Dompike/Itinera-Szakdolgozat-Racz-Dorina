@@ -1,9 +1,9 @@
 import { destinationImageUrl } from '../utils/destinationImage.ts';
 import { TripShareDialog } from '../shared/TripShareDialog.tsx';
 import { EmptyState } from '../components/Panels.tsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ApiError } from '../api/client.ts';
-import { getTripDetail, type TripDetail, type Trip } from '../api/trips.ts';
+import { deleteTrip, getTripDetail, setTripFavorite, type TripDetail, type Trip } from '../api/trips.ts';
 import { Doodle, Icon, type IconName } from '../components/Graphics.tsx';
 import { ActivityTimeline, ItineraryTab } from './ItineraryTab.tsx';
 import { BudgetSummary } from './BudgetPage.tsx';
@@ -14,8 +14,13 @@ import { tripDetailTabs } from './tripDetailTabs.ts';
 import { TripMapTab } from './TripMapTab.tsx';
 import { PackingTab } from './PackingTab.tsx';
 
-export function TripDetailPage({ tripId, requestedTab, homeCity, onTripUpdated }: { tripId: string; requestedTab?: string; homeCity?: string | null; onTripUpdated: (trip: Trip) => void }) {
+export function TripDetailPage({ tripId, requestedTab, homeCity, onTripUpdated, onTripsUpdated }: { tripId: string; requestedTab?: string; homeCity?: string | null; onTripUpdated: (trip: Trip) => void; onTripsUpdated: Dispatch<SetStateAction<Trip[]>> }) {
   const [shareOpen, setShareOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [actionPending, setActionPending] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const actionsButton = useRef<HTMLButtonElement>(null);
   const [detail, setDetail] = useState<TripDetail | null>(null);
   const [error, setError] = useState('');
   const [today] = useState(() => new Date());
@@ -33,11 +38,50 @@ export function TripDetailPage({ tripId, requestedTab, homeCity, onTripUpdated }
     return () => { active = false; };
   }, [tripId]);
 
+  useEffect(() => {
+    if (!actionsOpen) return;
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (event.target instanceof Node && !actionsRef.current?.contains(event.target)) setActionsOpen(false);
+    }
+    const close = () => setActionsOpen(false);
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    window.addEventListener('hashchange', close);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+      window.removeEventListener('hashchange', close);
+    };
+  }, [actionsOpen]);
+
   if (!detail && !error) return <section className="view"><EmptyState status="status" text="Az utazás részleteinek betöltése…" art={<span className="spinner" />} /></section>;
   if (error || !detail) return <section className="view"><EmptyState status="alert" art={<Doodle name="map" />} title="Az utazás nem érhető el" text={error}
     actions={<a className="btn btn--primary" href="#/trips"><Icon name="arrow-left" className="icon icon--sm" />Vissza az utazásokhoz</a>} /></section>;
 
   const { trip, activities, stays, transports, expenses, packing, participants } = detail;
+  async function performAction(action: 'favorite' | 'delete') {
+    if (actionPending) return;
+    setActionsOpen(false);
+    actionsButton.current?.focus();
+    if (action === 'delete' && !window.confirm(`Biztosan törlöd ezt az utazást: ${trip.name}?`)) return;
+    setActionPending(true);
+    setActionError('');
+    try {
+      if (action === 'delete') {
+        await deleteTrip(tripId);
+        onTripsUpdated((current) => current.filter((item) => item.id !== tripId));
+        if (window.location.hash.split('/')[2] === tripId) window.location.replace('#/trips');
+      } else {
+        const favorite = !trip.favorite;
+        await setTripFavorite(tripId, favorite);
+        setDetail((current) => current && { ...current, trip: { ...current.trip, favorite } });
+        onTripsUpdated((current) => current.map((item) => item.id === tripId ? { ...item, favorite } : item));
+      }
+    } catch (cause) {
+      setActionError(cause instanceof ApiError ? cause.message : action === 'delete'
+        ? 'Az utazást nem sikerült törölni.' : 'A kedvencjelölést nem sikerült menteni.');
+    } finally {
+      setActionPending(false);
+    }
+  }
   const formatMoney = (amount: string | number) => formatTripMoney(amount, trip.currency);
   const shortDate = new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric' });
   const fullDate = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -111,7 +155,30 @@ export function TripDetailPage({ tripId, requestedTab, homeCity, onTripUpdated }
             <a className="trip-hero__back" href="#/trips"><Icon name="arrow-left" className="icon icon--sm" />Utazásaim</a>
             <div className="trip-hero__actions">{(trip.role === 'owner' || trip.role === 'editor') && <a className="btn btn--light btn--sm" href={`#/trips/${tripId}/edit`}><Icon name="edit" className="icon icon--sm" />Szerkesztés</a>}
               {trip.role === 'owner' && <button type="button" className="icon-btn icon-btn--photo" aria-label="Megosztás" onClick={() => setShareOpen(true)}><Icon name="share" /></button>}
-              <button type="button" className="icon-btn icon-btn--photo" aria-label="További műveletek" disabled><Icon name="more" /></button>
+              <div className="menu-wrap" ref={actionsRef}
+                onBlur={(event) => {
+                  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape' || !actionsOpen) return;
+                  event.stopPropagation();
+                  setActionsOpen(false);
+                  actionsButton.current?.focus();
+                }}>
+                <button type="button" className="icon-btn icon-btn--photo" ref={actionsButton} aria-label="További műveletek"
+                  aria-expanded={actionsOpen} aria-controls={actionsOpen ? 'trip-actions' : undefined}
+                  aria-disabled={actionPending} onClick={() => { if (!actionPending) setActionsOpen((open) => !open); }}>
+                  <Icon name="more" />
+                </button>
+                {actionsOpen && <div className="dropdown" id="trip-actions">
+                  <button type="button" className="dropdown__item" onClick={() => void performAction('favorite')}>
+                    <Icon name="star" />{trip.favorite ? 'Eltávolítás a kedvencekből' : 'Hozzáadás a kedvencekhez'}
+                  </button>
+                  {trip.role === 'owner' && <button type="button" className="dropdown__item dropdown__item--danger" onClick={() => void performAction('delete')}>
+                    <Icon name="trash" />Utazás törlése
+                  </button>}
+                </div>}
+              </div>
             </div>
           </div>
           <div className="trip-hero__bottom">
@@ -131,6 +198,7 @@ export function TripDetailPage({ tripId, requestedTab, homeCity, onTripUpdated }
         </div>
       </div>}
 
+      {actionError && <p className="form-alert" role="alert">{actionError}</p>}
       <div className="tabs-wrap">
         <div className="tabs" role="tablist" aria-label="Az utazás részei">
           {visibleTabs.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}

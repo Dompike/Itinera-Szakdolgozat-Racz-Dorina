@@ -11,6 +11,8 @@
 | [03_nevek_migracio.sql](03_nevek_migracio.sql) | Meglévő felhasználókhoz a keresztnév és vezetéknév oszlopainak, valamint a refresh-token táblának biztonságos pótlása |
 | [08_katalogus_bovites_migracio.sql](08_katalogus_bovites_migracio.sql) | Négy fényképes úti cél felvétele és a hozzájuk tartozó korábbi utazások összekapcsolása |
 | [09_utikatalogus_migracio.sql](09_utikatalogus_migracio.sql) | A képes úti célkatalógus bővítése, a korábbi utazások egyértelmű egyezéseinek összekapcsolása |
+| [10_kepek_utikatalogus_bovitese.sql](10_kepek_utikatalogus_bovitese.sql) | További úti célok ellenőrzött Wikimedia Commons-fotókkal |
+| [11_nepszeru_uticelok_migracio.sql](11_nepszeru_uticelok_migracio.sql) | Népszerű nemzetközi úti célok, természeti és kulturális látnivalók fényképekkel |
 | [teszt/](teszt/) | Automatikus sématesztek beágyazott PostgreSQL-lel (PGlite) |
 | *03_mintaadatok.sql* | *később: a mockup mintautazásai (Róma, Párizs, Barcelona…)* |
 
