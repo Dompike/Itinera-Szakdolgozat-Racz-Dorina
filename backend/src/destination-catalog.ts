@@ -31,7 +31,8 @@ export async function findCatalogDestination(db: typeof pool | PoolClient, slug?
 
   const key = destinationKey(name ?? '');
   const canonical = Object.hasOwn(aliases, key) ? aliases[key] : key;
-  const matches = rows.filter((row) => {
+  const nameMatches = rows.filter((row) => destinationKey(row.name) === canonical);
+  const matches = nameMatches.length ? nameMatches : rows.filter((row) => {
     const rowCountry = destinationKey(row.country);
     return [row.name, row.slug].some((label) => {
       const labelKey = destinationKey(label);

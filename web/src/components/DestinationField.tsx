@@ -7,8 +7,9 @@ export function matchDestination(destinations: Destination[], name: string, slug
   if (slug) return destinations.find((item) => item.slug === slug && item.imageRef?.trim());
   const key = normalizeText(name);
   if (!key) return undefined;
-  const matches = destinations.filter((item) => item.imageRef?.trim()
-    && [item.name, item.slug].some((label) => normalizeText(label) === key || normalizeText(`${label} ${item.country}`) === key));
+  const available = destinations.filter((item) => item.imageRef?.trim());
+  const nameMatches = available.filter((item) => normalizeText(item.name) === key);
+  const matches = nameMatches.length ? nameMatches : available.filter((item) => [item.name, item.slug].some((label) => normalizeText(label) === key || normalizeText(`${label} ${item.country}`) === key));
   if (matches.length === 1) return matches[0];
   const countryKey = normalizeText(country ?? '');
   const countryMatches = matches.filter((item) => normalizeText(item.country) === countryKey);
